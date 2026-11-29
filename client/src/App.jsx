@@ -9,6 +9,7 @@ import DashboardPage from './pages/DashboardPage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import HotlinesPage from './pages/HotlinesPage';
 import OfficialsPage from './pages/OfficialsPage';
+import BarangayInfoPage from './pages/BarangayInfoPage';
 
 export default function App() {
     const [view, setView] = useState('landing');
@@ -210,6 +211,13 @@ export default function App() {
 
             {view === 'hotlines' && <HotlinesPage onBack={() => setView('dashboard')} />}
             {view === 'officials' && <OfficialsPage onBack={() => setView('dashboard')} />}
+            {view === 'about' && (
+                <BarangayInfoPage
+                    onBack={() => setView('landing')}
+                    onOpenLedger={() => setView('dashboard')}
+                    onOpenOfficials={() => setView('officials')}
+                />
+            )}
 
             <DocumentRequestModal
                 isOpen={docModalOpen}

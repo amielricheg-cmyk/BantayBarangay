@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
-    ArrowRight, ShieldCheck, Calendar, FileText, Code2,
-    CheckCircle2, Lock, Server, Scale
+    ArrowRight, FileText, CheckCircle2, Lock, ShieldCheck
 } from 'lucide-react';
 
 const DEFAULT_MOMENTS = [
@@ -73,7 +72,7 @@ export default function LandingPage({
 
     return (
         <div className="bg-[#FAF9F6] text-slate-900">
-            {/* 1. HERO SECTION WITH COMMUNITY PHOTO + LIGHTER BLUE GRADIENT */}
+            {/* 1. HERO SECTION */}
             <section className="relative overflow-hidden bg-slate-900 text-white">
                 <div
                     className="absolute inset-0 bg-cover bg-center opacity-60 scale-105"
@@ -122,7 +121,7 @@ export default function LandingPage({
                         </div>
                     </div>
 
-                    {/* Floating Quick Metrics Strip */}
+                    {/* Quick Metrics Strip */}
                     <div className="mt-14 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-slate-900">
                         <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-4 sm:pb-0 sm:pr-6">
                             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -167,7 +166,7 @@ export default function LandingPage({
                     </div>
                 </div>
 
-                {/* Multi-Color Civic Strip */}
+                {/* Civic Divider Strip */}
                 <div className="h-1.5 w-full grid grid-cols-5">
                     <div className="bg-rose-600" />
                     <div className="bg-emerald-500" />
@@ -177,7 +176,7 @@ export default function LandingPage({
                 </div>
             </section>
 
-            {/* 2. BARANGAY MAUNLAD IN ACTION — ANIMATED PHOTO SLIDESHOW */}
+            {/* 2. BARANGAY MAUNLAD IN ACTION — PHOTO MARQUEE */}
             <section className="py-16 overflow-hidden">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-8">
                     <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-950">
@@ -231,67 +230,59 @@ export default function LandingPage({
                 </div>
             </section>
 
-            {/* 3. WHAT'S PLANNED FOR 2027 */}
-            <section id="planned-2027" className="py-14 bg-white border-y border-slate-200">
+            {/* 3. WHAT'S PLANNED FOR 2027 — INSTITUTIONAL AIP LAYOUT */}
+            <section id="planned-2027" className="py-16 bg-white border-y border-slate-200">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6">
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 mb-8 border-b border-slate-200">
                         <div>
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-2">
-                                <Calendar size={13} /> Annual Investment Program (AIP)
-                            </span>
-                            <h2 className="text-2xl sm:text-3xl font-black text-slate-950">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-800 mb-1.5">
+                                Annual Investment Program (AIP) • FY 2027
+                            </p>
+                            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-950">
                                 What&apos;s Planned for 2027
                             </h2>
                             <p className="text-sm text-slate-600 mt-1">
-                                Proposed community development projects slated for FY 2027 budget enactment.
+                                Proposed community development projects slated for FY 2027 budget enactment (₱1,200,000.00 total pipeline).
                             </p>
                         </div>
 
-                        <div className="inline-flex rounded-xl bg-slate-100 p-1">
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('2027')}
-                                className={`px-4 py-2 rounded-lg text-xs font-bold transition ${
-                                    activeTab === '2027'
-                                        ? 'bg-slate-900 text-white shadow'
-                                        : 'text-slate-600'
-                                }`}
-                            >
-                                2027 Pipeline (₱1.20M)
-                            </button>
+                        <div className="flex items-center gap-3">
                             <button
                                 type="button"
                                 onClick={onEnterResident}
-                                className="px-4 py-2 rounded-lg text-xs font-bold text-blue-700 hover:bg-white transition"
+                                className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-900 inline-flex items-center gap-1.5 transition"
                             >
-                                View 2026 Live Ledger →
+                                View 2026 Live Ledger <ArrowRight size={14} />
                             </button>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                         {PLANNED_2027.map((plan, index) => (
                             <div
                                 key={index}
-                                className="rounded-2xl p-5 bg-[#FAF9F6] border border-slate-200/90 hover:border-blue-400 transition flex flex-col justify-between"
+                                className="rounded-xl p-5 bg-white border border-slate-200 hover:border-blue-700 transition flex flex-col justify-between"
                             >
                                 <div>
-                                    <div className="flex items-center justify-between text-[11px] font-bold mb-2">
-                                        <span className="text-blue-700">{plan.quarter}</span>
-                                        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800">
-                                            Proposed
+                                    <div className="flex items-center justify-between text-[11px] font-bold pb-3 mb-3 border-b border-slate-100">
+                                        <span className="text-blue-800 tracking-wide">
+                                            {plan.quarter}
+                                        </span>
+                                        <span className="text-slate-500 uppercase tracking-wider text-[10px]">
+                                            For Deliberation
                                         </span>
                                     </div>
-                                    <h3 className="font-bold text-slate-900 text-sm leading-snug">
+                                    <h3 className="font-bold text-slate-950 text-sm leading-snug">
                                         {plan.title}
                                     </h3>
-                                    <p className="text-xs text-slate-500 mt-1.5">{plan.sector}</p>
+                                    <p className="text-xs text-slate-500 mt-2">{plan.sector}</p>
                                 </div>
-                                <div className="mt-4 pt-3 border-t border-slate-200/80">
-                                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+
+                                <div className="mt-5 pt-3 border-t border-slate-100">
+                                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 block">
                                         Estimated Allocation
                                     </span>
-                                    <span className="text-base font-extrabold text-slate-900">
+                                    <span className="text-base font-extrabold text-slate-950">
                                         {plan.estimatedBudget}
                                     </span>
                                 </div>
@@ -301,83 +292,87 @@ export default function LandingPage({
                 </div>
             </section>
 
-            {/* 4. ABOUT THE DEVELOPER, DEPLOYMENT SECURITY & GOVERNANCE AGREEMENTS */}
-            <footer className="bg-slate-950 text-slate-300 pt-14 pb-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 pb-10 border-b border-slate-800">
+            {/* 4. INSTITUTIONAL CIVIC FOOTER (CLEAN & UNIFIED) */}
+            <footer className="bg-[#0B1736] text-slate-300 pt-14 pb-10">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 pb-10 border-b border-white/10">
+                    {/* Left: Portal & Developer Attribution */}
                     <div className="lg:col-span-5 space-y-3">
-                        <div className="inline-flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-                            <Code2 size={16} /> About the Developer
+                        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                            Bantay-Barangay Transparency Portal
                         </div>
-                        <h3 className="text-xl font-extrabold text-white">
-                            Amiel Riche Laurio Guteza
+                        <h3 className="text-lg font-extrabold text-white">
+                            Barangay Maunlad • Public Fiscal &amp; Service Office
                         </h3>
-                        <p className="text-xs text-blue-300 font-semibold">
-                            Lead Full-Stack Civic Tech Developer • BSIT-3A, TUP-Manila
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                            Built to provide residents with direct access to barangay budget
+                            allocations, project progress records, audit trails, and self-service
+                            document pickup scheduling in compliance with RA 7160.
                         </p>
-                        <p className="text-xs text-slate-400 leading-relaxed">
-                            Engineered to empower local barangay constituents with real-time fiscal
-                            transparency, immutable audit trails, and direct citizen-to-council
-                            incident reporting under the Philippine Full Disclosure Policy.
-                        </p>
+                        <div className="pt-2 border-t border-white/10 text-xs text-slate-400">
+                            Developed by <span className="text-white font-semibold">Amiel Riche Laurio Guteza</span> • BSIT-3A, TUP-Manila
+                        </div>
                     </div>
 
+                    {/* Middle: Public Accountability Standards */}
                     <div className="lg:col-span-4 space-y-3">
-                        <div className="inline-flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider">
-                            <Server size={16} /> Deployment &amp; Security Readiness
+                        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                            Accountability &amp; Data Integrity
                         </div>
-                        <ul className="space-y-2 text-xs text-slate-400">
-                            <li className="flex items-start gap-2">
-                                <Lock size={14} className="text-emerald-400 shrink-0 mt-0.5" />
+                        <ul className="space-y-2.5 text-xs text-slate-300">
+                            <li className="flex items-start gap-2.5">
+                                <ShieldCheck size={15} className="text-slate-300 shrink-0 mt-0.5" />
                                 <span>
-                                    <strong className="text-slate-200">Flexible Cloud &amp; Web Hosting:</strong>{' '}
-                                    Ready for deployment across <strong className="text-white">Netlify, Render, VPS, or cloud platforms</strong> with HTTPS/SSL support and custom domain.
+                                    <strong className="text-white">Immutable Public Ledger:</strong>{' '}
+                                    Recorded projects cannot be deleted from public view to preserve fiscal accountability.
                                 </span>
                             </li>
-                            <li className="flex items-start gap-2">
-                                <ShieldCheck size={14} className="text-emerald-400 shrink-0 mt-0.5" />
+                            <li className="flex items-start gap-2.5">
+                                <Lock size={15} className="text-slate-300 shrink-0 mt-0.5" />
                                 <span>
-                                    <strong className="text-slate-200">Anti-Tampering Ledger:</strong>{' '}
-                                    Project deletion is permanently disabled to guarantee public accountability.
+                                    <strong className="text-white">Verified Official Access:</strong>{' '}
+                                    All administrative updates and document releases are logged with official attribution.
                                 </span>
                             </li>
                         </ul>
                     </div>
 
+                    {/* Right: Governance & Official Links */}
                     <div className="lg:col-span-3 space-y-3">
-                        <div className="inline-flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
-                            <Scale size={16} /> Governance &amp; Contracts
+                        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                            Governance &amp; Access
                         </div>
                         <div className="flex flex-col gap-2 text-xs">
                             <button
                                 type="button"
                                 onClick={() => onOpenLegal('terms')}
-                                className="text-left px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold flex items-center justify-between transition"
+                                className="text-left px-3.5 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold flex items-center justify-between transition"
                             >
                                 <span>Terms &amp; Conditions</span>
-                                <FileText size={14} className="text-blue-400" />
+                                <FileText size={14} className="text-slate-400" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => onOpenLegal('contract')}
-                                className="text-left px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold flex items-center justify-between transition"
+                                className="text-left px-3.5 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold flex items-center justify-between transition"
                             >
                                 <span>Developer–Barangay Contract</span>
-                                <CheckCircle2 size={14} className="text-emerald-400" />
+                                <CheckCircle2 size={14} className="text-slate-400" />
                             </button>
                             <button
                                 type="button"
                                 onClick={onEnterLogin}
-                                className="text-left px-3.5 py-2.5 rounded-xl bg-blue-950/60 hover:bg-blue-900/60 border border-blue-800/50 text-blue-300 font-semibold transition"
+                                className="text-left px-3.5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold flex items-center justify-between transition"
                             >
-                                Official Council Access →
+                                <span>Official Council Access</span>
+                                <ArrowRight size={14} />
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2">
                     <span>© 2026 Bantay-Barangay Transparency Portal • Barangay Maunlad. All Rights Reserved.</span>
-                    <span>Flexible Cloud &amp; Web Hosting Ready • HTTPS/SSL Ready</span>
+                    <span>Philippine Full Disclosure Policy (RA 7160)</span>
                 </div>
             </footer>
         </div>

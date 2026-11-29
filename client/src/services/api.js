@@ -48,6 +48,16 @@ export const apiService = {
         if (!res.ok) throw new Error(data.message || 'Login failed');
         return data;
     },
+    registerOfficial: async (payload) => {
+        const res = await fetch(`${API_BASE}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to register official account.');
+        return data;
+    },
     logoutAdmin: async (admin_name) => {
         await fetch(`${API_BASE}/auth/logout`, {
             method: 'POST',

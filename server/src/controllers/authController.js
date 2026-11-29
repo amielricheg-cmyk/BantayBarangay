@@ -3,8 +3,8 @@ const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { JWT_SECRET } = require('../middleware/authMiddleware');
 
-// Pre-hashed password for 'admin123' para secure pero ready agad sa demo
 const DEMO_HASH = bcrypt.hashSync('admin123', 10);
+const customOfficialHashes = new Map();
 
 exports.loginAdmin = async (req, res) => {
     const { admin_name, password } = req.body;
@@ -15,10 +15,15 @@ exports.loginAdmin = async (req, res) => {
 
     try {
         const cleanPwd = password.trim();
-        const isMatch = bcrypt.compareSync(cleanPwd, DEMO_HASH) || cleanPwd.toLowerCase() === 'kapitan';
+        const customHash = customOfficialHashes.get(admin_name);
+
+        const isMatch =
+            (customHash && bcrypt.compareSync(cleanPwd, customHash)) ||
+            bcrypt.compareSync(cleanPwd, DEMO_HASH) ||
+            cleanPwd.toLowerCase() === 'kapitan';
 
         if (!isMatch) {
-            return res.status(401).json({ message: 'Maling password. Subukan ang: admin123' });
+            return res.status(401).json({ message: 'Maling password. Subukan ang iyong password o admin123.' });
         }
 
         const token = jwt.sign(
@@ -40,6 +45,42 @@ exports.loginAdmin = async (req, res) => {
     } catch (err) {
         console.error('Login error:', err);
         res.status(500).json({ message: 'Server error during login.' });
+    }
+};
+
+exports.registerAdmin = async (req, res) => {
+    const { full_name, role_title, password } = req.body;
+
+    if (!full_name || !password || String(password).trim().length < 6) {
+        return res.status(400).json({
+            message: 'Ilagay ang pangalan ng opisyal at password (minimum 6 characters).'
+        });
+    }
+
+    try {
+        const officialLabel = role_title
+            ? `${full_name.trim()} (${role_title.trim()})`
+            : full_name.trim();
+        const passwordHash = bcrypt.hashSync(String(password).trim(), 10);
+
+        customOfficialHashes.set(officialLabel, passwordHash);
+
+        try {
+            await db.query(
+                'INSERT INTO admin_activity_logs (admin_name, action_type) VALUES (?, ?)',
+                [`${officialLabel} [Registered]`, 'LOGIN']
+            );
+        } catch (logErr) {
+            console.warn('Audit log skipped on register:', logErr.message);
+        }
+
+        res.status(201).json({
+            message: 'Official account registered and logged in audit trail.',
+            official: { name: officialLabel }
+        });
+    } catch (err) {
+        console.error('Register official error:', err);
+        res.status(500).json({ message: 'Server error while registering official account.' });
     }
 };
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-    PiggyBank, ShieldAlert, Building2, TrendingUp,
+    Landmark, ShieldCheck, Building2, Users,
     CalendarRange, PlusCircle, Image as ImageIcon, CheckCircle2, Trash2
 } from 'lucide-react';
 
@@ -106,22 +106,22 @@ export default function SavingsCard({ summary, isAdmin = false }) {
     };
 
     return (
-        <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs p-4 space-y-3.5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
-                        <PiggyBank size={18} />
+        <div className="rounded-3xl bg-white border border-slate-200/90 shadow-xs p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
+                        <Landmark size={18} strokeWidth={1.75} />
                     </div>
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
                                 {current.label}
                             </h3>
-                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                                 Reserve Pool
                             </span>
                         </div>
-                        <p className="text-[11px] text-slate-500">{current.note}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{current.note}</p>
                     </div>
                 </div>
 
@@ -130,7 +130,7 @@ export default function SavingsCard({ summary, isAdmin = false }) {
                     <select
                         value={selectedYear}
                         onChange={(e) => setSelectedYear(e.target.value)}
-                        className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-extrabold text-slate-900 outline-none focus:border-emerald-600"
+                        className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-slate-900 outline-none focus:border-blue-600"
                     >
                         <option value="FY 2026">FY 2026</option>
                         <option value="FY 2027">FY 2027</option>
@@ -144,9 +144,9 @@ export default function SavingsCard({ summary, isAdmin = false }) {
                                 setUsageYear(selectedYear);
                                 setShowForm((prev) => !prev);
                             }}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1 transition"
+                            className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition"
                         >
-                            <PlusCircle size={13} /> {showForm ? 'Close' : 'Log Savings Used'}
+                            <PlusCircle size={13} strokeWidth={1.8} /> {showForm ? 'Close' : 'Log Savings Used'}
                         </button>
                     )}
                 </div>
@@ -155,7 +155,7 @@ export default function SavingsCard({ summary, isAdmin = false }) {
             {isAdmin && showForm && (
                 <form
                     onSubmit={handleAddUsage}
-                    className="p-3.5 rounded-xl bg-slate-50 border border-emerald-200 space-y-2.5 text-xs"
+                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs"
                 >
                     <div className="font-bold text-slate-900">
                         Admin: Record Savings Utilization &amp; Photo Proof
@@ -168,7 +168,7 @@ export default function SavingsCard({ summary, isAdmin = false }) {
                             <select
                                 value={usageYear}
                                 onChange={(e) => setUsageYear(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold"
+                                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-bold"
                             >
                                 <option value="FY 2026">FY 2026</option>
                                 <option value="FY 2027">FY 2027</option>
@@ -186,7 +186,7 @@ export default function SavingsCard({ summary, isAdmin = false }) {
                                 value={usedFor}
                                 onChange={(e) => setUsedFor(e.target.value)}
                                 placeholder="e.g. Emergency Flood Relief & Drainage Repair"
-                                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5"
                             />
                         </div>
 
@@ -202,7 +202,7 @@ export default function SavingsCard({ summary, isAdmin = false }) {
                                 value={amountUsed}
                                 onChange={(e) => setAmountUsed(e.target.value)}
                                 placeholder="e.g. 25000"
-                                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold"
+                                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-bold"
                             />
                         </div>
                     </div>
@@ -220,7 +220,7 @@ export default function SavingsCard({ summary, isAdmin = false }) {
 
                         <button
                             type="submit"
-                            className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] self-start sm:self-auto"
+                            className="px-4 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-[11px] self-start sm:self-auto"
                         >
                             Save Report
                         </button>
@@ -228,65 +228,82 @@ export default function SavingsCard({ summary, isAdmin = false }) {
                 </form>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                <div className="rounded-xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white p-3.5 flex flex-col justify-between">
-                    <div className="flex items-center justify-between text-[11px] text-emerald-200 font-semibold">
-                        <span className="inline-flex items-center gap-1">
-                            <CalendarRange size={12} /> {selectedYear} Savings
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="rounded-2xl bg-[#0B1736] text-white p-4 flex flex-col justify-between border border-slate-800">
+                    <div className="flex items-center justify-between text-[11px] text-slate-300 font-semibold">
+                        <span className="inline-flex items-center gap-1.5">
+                            <CalendarRange size={13} strokeWidth={1.75} className="text-emerald-400" /> {selectedYear} Savings
                         </span>
-                        <TrendingUp size={13} className="text-emerald-300" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                            Net Pool
+                        </span>
                     </div>
-                    <div className="text-xl font-black mt-1 tracking-tight">
+                    <div className="text-xl sm:text-2xl font-black mt-1.5 tracking-tight">
                         {formatPeso(current.totalSavings)}
                     </div>
-                    <p className="text-[10px] text-emerald-100/80 mt-1">
+                    <p className="text-[11px] text-slate-300 mt-1.5">
                         {selectedYear === 'FY 2026'
                             ? 'Live remaining fund from 2026 budget'
                             : 'Zero muna for upcoming fiscal year'}
                     </p>
                 </div>
 
-                <div className="rounded-xl bg-rose-50/70 border border-rose-200/70 p-3.5 flex flex-col justify-between">
-                    <div className="flex items-center gap-1 text-rose-700 font-bold text-[11px]">
-                        <ShieldAlert size={13} /> Emergency Savings (40%)
+                <div className="rounded-2xl bg-slate-50/80 border border-slate-200/90 p-4 flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-slate-600 font-bold text-[11px]">
+                        <span className="inline-flex items-center gap-1.5">
+                            <ShieldCheck size={14} strokeWidth={1.75} className="text-slate-700" /> Emergency Reserve
+                        </span>
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                            40%
+                        </span>
                     </div>
-                    <div className="text-lg font-black text-slate-900 mt-1">
+                    <div className="text-lg sm:text-xl font-black text-slate-900 mt-1.5">
                         {formatPeso(current.emergencyShare)}
                     </div>
-                    <p className="text-[10px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-slate-500 mt-1.5">
                         Disaster, relief &amp; quick response
                     </p>
                 </div>
 
-                <div className="rounded-xl bg-blue-50/70 border border-blue-200/70 p-3.5 flex flex-col justify-between">
-                    <div className="flex items-center gap-1 text-blue-800 font-bold text-[11px]">
-                        <Building2 size={13} /> New Infrastructure (40%)
+                <div className="rounded-2xl bg-slate-50/80 border border-slate-200/90 p-4 flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-slate-600 font-bold text-[11px]">
+                        <span className="inline-flex items-center gap-1.5">
+                            <Building2 size={14} strokeWidth={1.75} className="text-slate-700" /> Infrastructure Fund
+                        </span>
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                            40%
+                        </span>
                     </div>
-                    <div className="text-lg font-black text-slate-900 mt-1">
+                    <div className="text-lg sm:text-xl font-black text-slate-900 mt-1.5">
                         {formatPeso(current.infraShare)}
                     </div>
-                    <p className="text-[10px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-slate-500 mt-1.5">
                         Drainage, streetlights &amp; facilities
                     </p>
                 </div>
 
-                <div className="rounded-xl bg-amber-50/70 border border-amber-200/70 p-3.5 flex flex-col justify-between">
-                    <div className="flex items-center gap-1 text-amber-800 font-bold text-[11px]">
-                        <PiggyBank size={13} /> Community Reserve (20%)
+                <div className="rounded-2xl bg-slate-50/80 border border-slate-200/90 p-4 flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-slate-600 font-bold text-[11px]">
+                        <span className="inline-flex items-center gap-1.5">
+                            <Users size={14} strokeWidth={1.75} className="text-slate-700" /> Community Programs
+                        </span>
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                            20%
+                        </span>
                     </div>
-                    <div className="text-lg font-black text-slate-900 mt-1">
+                    <div className="text-lg sm:text-xl font-black text-slate-900 mt-1.5">
                         {formatPeso(current.communityShare)}
                     </div>
-                    <p className="text-[10px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-slate-500 mt-1.5">
                         Health supplies &amp; youth programs
                     </p>
                 </div>
             </div>
 
             {yearReports.length > 0 && (
-                <div className="pt-2.5 border-t border-slate-200/80 space-y-2">
-                    <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1">
-                        <CheckCircle2 size={13} className="text-emerald-600" />
+                <div className="pt-3 border-t border-slate-200/80 space-y-2">
+                    <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                        <CheckCircle2 size={13} strokeWidth={1.8} className="text-emerald-700" />
                         {selectedYear} Savings Utilization Report ({yearReports.length})
                     </h4>
 
@@ -294,7 +311,7 @@ export default function SavingsCard({ summary, isAdmin = false }) {
                         {yearReports.map((item) => (
                             <div
                                 key={item.id}
-                                className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3"
+                                className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3"
                             >
                                 {item.photoUrl ? (
                                     <img
