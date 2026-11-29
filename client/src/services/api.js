@@ -1,4 +1,5 @@
-const API_BASE = 'http://localhost:5001/api';
+const API_BASE =
+    import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 
 const getAuthHeaders = () => {
     const token = localStorage.getItem('bb_admin_token');
@@ -59,22 +60,30 @@ export const apiService = {
         return data;
     },
     logoutAdmin: async (admin_name) => {
-        await fetch(`${API_BASE}/auth/logout`, {
+        const res = await fetch(`${API_BASE}/auth/logout`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ admin_name })
         });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.message || 'Failed to record logout');
+        }
     },
     getAuthLogs: async () => {
         const res = await fetch(`${API_BASE}/auth/logs`);
-        return res.json();
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to load login logs');
+        return data;
     },
 
     // Projects & Summary
     getProjects: async (search = '', status = '') => {
         const params = new URLSearchParams({ search, status });
         const res = await fetch(`${API_BASE}/projects?${params}`);
-        return res.json();
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to load projects');
+        return data;
     },
     createProject: async (projectData) => {
         const res = await fetch(`${API_BASE}/projects`, {
@@ -107,13 +116,17 @@ export const apiService = {
     },
     getSystemLogs: async () => {
         const res = await fetch(`${API_BASE}/projects/logs`);
-        return res.json();
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to load system logs');
+        return data;
     },
 
     // Resident Feedback & Incident Reports
     getComments: async () => {
         const res = await fetch(`${API_BASE}/projects/comments/all`);
-        return res.json();
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to load comments');
+        return data;
     },
     submitComment: async (resident_name, message) => {
         const res = await fetch(`${API_BASE}/projects/comments`, {
@@ -123,6 +136,16 @@ export const apiService = {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Failed to submit report');
+        return data;
+    },
+    toggleResolveComment: async (id, resolved) => {
+        const res = await fetch(`${API_BASE}/projects/comments/${id}/resolve`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ resolved })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to update report status');
         return data;
     },
     deleteComment: async (id) => {
