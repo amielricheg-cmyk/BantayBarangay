@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiService } from './services/api';
 import Navbar from './components/Navbar';
 import LegalModal from './components/LegalModal';
@@ -18,6 +18,7 @@ export default function App() {
 
     // Auto-retry state when backend server is still booting up
     const [backendWaking, setBackendWaking] = useState(false);
+    const retryTimerRef = useRef(null);
 
     const [docRequests, setDocRequests] = useState(() => {
         const saved = localStorage.getItem('bb_doc_requests');
@@ -49,6 +50,11 @@ export default function App() {
     }, [docRequests]);
 
     const loadAllData = useCallback(async () => {
+        if (retryTimerRef.current) {
+            clearTimeout(retryTimerRef.current);
+            retryTimerRef.current = null;
+        }
+
         try {
             const [projData, commentData, authLogData, sysLogData] = await Promise.all([
                 apiService.getProjects(search, statusFilter),
@@ -67,18 +73,21 @@ export default function App() {
             // Clear waking banner once live data succeeds
             setBackendWaking(false);
         } catch (err) {
-            console.warn('Backend still starting up, retrying in 2s...', err);
+            console.warn('Backend still starting up, retrying in 5s...', err);
 
-            // Show banner and retry every 2 seconds until port 5001 responds
+            // Show banner and retry every 5 seconds until Render backend responds
             setBackendWaking(true);
-            setTimeout(() => {
+            retryTimerRef.current = setTimeout(() => {
                 loadAllData();
-            }, 2000);
+            }, 5000);
         }
     }, [search, statusFilter]);
 
     useEffect(() => {
         loadAllData();
+        return () => {
+            if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+        };
     }, [loadAllData]);
 
     const handleLogout = async () => {
@@ -148,7 +157,7 @@ export default function App() {
     ).length;
 
     return (
-        <div className="min-h-screen bg-slate-100 text-slate-900 font-sans">
+        <div className="min-h-screen w-full overflow-x-hidden bg-slate-100 text-slate-900 font-sans pb-16 sm:pb-0">
             <Navbar
                 view={view}
                 setView={setView}
@@ -159,7 +168,7 @@ export default function App() {
 
             {/* Sync status banner while backend API is booting */}
             {backendWaking && (
-                <div className="bg-amber-500 text-slate-950 text-xs font-bold text-center py-2 px-4">
+                <div className="bg-amber-500 text-slate-950 text-xs font-bold text-center py-2 px-4 leading-snug">
                     Connecting to Barangay Maunlad database server... Syncing live records automatically.
                 </div>
             )}

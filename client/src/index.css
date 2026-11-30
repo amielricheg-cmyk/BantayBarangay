@@ -1,4 +1,12 @@
 @import "tailwindcss";
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  position: relative;
+}
+
 @keyframes marquee-left {
   0% { transform: translateX(0%); }
   100% { transform: translateX(-50%); }
@@ -24,4 +32,15 @@
 .animate-marquee-left:hover,
 .animate-marquee-right:hover {
   animation-play-state: paused;
+}
+
+/* Itaas ang floating chatbot button sa mobile para hindi matakpan ng Powered by Netlify */
+@media (max-width: 640px) {
+  button[aria-label*="Ask"],
+  button[class*="fixed"][class*="bottom-"],
+  div[class*="fixed"][class*="bottom-4"],
+  div[class*="fixed"][class*="bottom-5"],
+  div[class*="fixed"][class*="bottom-6"] {
+    bottom: 3.75rem !important;
+  }
 }
