@@ -11,34 +11,49 @@ import HotlinesPage from './pages/HotlinesPage';
 import OfficialsPage from './pages/OfficialsPage';
 import BarangayInfoPage from './pages/BarangayInfoPage';
 
+const DEFAULT_SUMMARY = {
+    total_allocated: 0,
+    total_spent: 0,
+    completed_projects: 0,
+    ongoing_projects: 0
+};
+
+const readCache = (key, fallback) => {
+    try {
+        const saved = localStorage.getItem(key);
+        return saved ? JSON.parse(saved) : fallback;
+    } catch {
+        return fallback;
+    }
+};
+
 export default function App() {
     const [view, setView] = useState('landing');
     const [legalType, setLegalType] = useState(null);
     const [docModalOpen, setDocModalOpen] = useState(false);
 
-    // Auto-retry state when backend server is still booting up
-    const [backendWaking, setBackendWaking] = useState(false);
     const retryTimerRef = useRef(null);
 
-    const [docRequests, setDocRequests] = useState(() => {
-        const saved = localStorage.getItem('bb_doc_requests');
-        return saved ? JSON.parse(saved) : [];
-    });
+    const [docRequests, setDocRequests] = useState(() =>
+        readCache('bb_doc_requests', [])
+    );
 
-    const [adminUser, setAdminUser] = useState(() => {
-        const saved = localStorage.getItem('bb_admin_user');
-        return saved ? JSON.parse(saved) : null;
-    });
+    const [adminUser, setAdminUser] = useState(() =>
+        readCache('bb_admin_user', null)
+    );
 
-    const [projects, setProjects] = useState([]);
-    const [summary, setSummary] = useState({
-        total_allocated: 0,
-        total_spent: 0,
-        completed_projects: 0,
-        ongoing_projects: 0
-    });
-    const [sectorBreakdown, setSectorBreakdown] = useState([]);
-    const [comments, setComments] = useState([]);
+    const [projects, setProjects] = useState(() =>
+        readCache('bb_cache_projects', [])
+    );
+    const [summary, setSummary] = useState(() =>
+        readCache('bb_cache_summary', DEFAULT_SUMMARY)
+    );
+    const [sectorBreakdown, setSectorBreakdown] = useState(() =>
+        readCache('bb_cache_sectors', [])
+    );
+    const [comments, setComments] = useState(() =>
+        readCache('bb_cache_comments', [])
+    );
     const [authLogs, setAuthLogs] = useState([]);
     const [systemLogs, setSystemLogs] = useState([]);
 
@@ -63,20 +78,26 @@ export default function App() {
                 apiService.getSystemLogs()
             ]);
 
-            setProjects(projData.projects || []);
-            if (projData.summary) setSummary(projData.summary);
-            setSectorBreakdown(projData.sectorBreakdown || []);
-            setComments(commentData.comments || []);
+            const nextProjects = projData.projects || [];
+            const nextSummary = projData.summary || DEFAULT_SUMMARY;
+            const nextSectors = projData.sectorBreakdown || [];
+            const nextComments = commentData.comments || [];
+
+            setProjects(nextProjects);
+            setSummary(nextSummary);
+            setSectorBreakdown(nextSectors);
+            setComments(nextComments);
             setAuthLogs(authLogData.logs || []);
             setSystemLogs(sysLogData.logs || []);
 
-            // Clear waking banner once live data succeeds
-            setBackendWaking(false);
+            if (!search && !statusFilter) {
+                localStorage.setItem('bb_cache_projects', JSON.stringify(nextProjects));
+                localStorage.setItem('bb_cache_summary', JSON.stringify(nextSummary));
+                localStorage.setItem('bb_cache_sectors', JSON.stringify(nextSectors));
+                localStorage.setItem('bb_cache_comments', JSON.stringify(nextComments));
+            }
         } catch (err) {
-            console.warn('Backend still starting up, retrying in 5s...', err);
-
-            // Show banner and retry every 5 seconds until Render backend responds
-            setBackendWaking(true);
+            console.warn('Backend waking up silently, retrying in 5s...', err);
             retryTimerRef.current = setTimeout(() => {
                 loadAllData();
             }, 5000);
@@ -165,13 +186,6 @@ export default function App() {
                 onLogout={handleLogout}
                 onOpenDocRequests={() => setDocModalOpen(true)}
             />
-
-            {/* Sync status banner while backend API is booting */}
-            {backendWaking && (
-                <div className="bg-amber-500 text-slate-950 text-xs font-bold text-center py-2 px-4 leading-snug">
-                    Connecting to Barangay Maunlad database server... Syncing live records automatically.
-                </div>
-            )}
 
             {view === 'landing' && (
                 <LandingPage
