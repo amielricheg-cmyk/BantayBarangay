@@ -26,8 +26,8 @@ export default function Navbar({
     }, []);
 
     const todayLabel = new Date().toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'long',
+        weekday: 'short',
+        month: 'short',
         day: 'numeric',
         year: 'numeric'
     });
@@ -38,7 +38,7 @@ export default function Navbar({
     };
 
     const navBtnClass = (isActive) =>
-        `px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+        `p-2 sm:px-3.5 sm:py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shrink-0 ${
             isActive
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-300 hover:text-white hover:bg-white/10'
@@ -47,45 +47,50 @@ export default function Navbar({
     return (
         <header className="sticky top-0 z-40 bg-[#0B1736] border-b border-slate-800/90 text-white shadow-md">
             {/* Top Civic Utility Strip */}
-            <div className="bg-[#071026] border-b border-white/10 text-[11px] text-slate-300">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">{todayLabel} • Barangay Maunlad Civic Portal</span>
-                    <span className="inline-flex items-center gap-1.5 text-slate-200 font-medium">
+            <div className="bg-[#071026] border-b border-white/10 text-[10px] sm:text-[11px] text-slate-300">
+                <div className="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2">
+                    <span className="font-medium truncate">
+                        {todayLabel} • Barangay Maunlad
+                    </span>
+                    <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-200 font-medium shrink-0">
                         <Clock size={11} className="text-emerald-400" /> Hall Hours: Mon–Fri, 8:00 AM – 5:00 PM
+                    </span>
+                    <span className="sm:hidden inline-flex items-center gap-1 text-emerald-400 font-medium shrink-0">
+                        <Clock size={10} /> 8AM–5PM
                     </span>
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[60px] py-2 flex items-center justify-between gap-2">
                 {/* Brand / Seal */}
                 <div
                     onClick={() => navigateAndClose('landing')}
-                    className="flex items-center gap-3 cursor-pointer group"
+                    className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0"
                 >
                     {!imgError ? (
                         <img
                             src="/logo.png"
                             alt="Barangay Maunlad Seal"
                             onError={() => setImgError(true)}
-                            className="w-10 h-10 rounded-full object-cover border border-white/30 shadow-xs group-hover:scale-105 transition bg-white"
+                            className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border border-white/30 shadow-xs group-hover:scale-105 transition bg-white shrink-0"
                         />
                     ) : (
-                        <div className="w-10 h-10 rounded-xl bg-blue-700 flex items-center justify-center shadow-xs group-hover:scale-105 transition">
-                            <ShieldCheck size={20} className="text-white" />
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-700 flex items-center justify-center shadow-xs group-hover:scale-105 transition shrink-0">
+                            <ShieldCheck size={18} className="text-white" />
                         </div>
                     )}
-                    <div>
-                        <h1 className="font-bold text-base sm:text-lg tracking-tight leading-none text-white">
+                    <div className="min-w-0">
+                        <h1 className="font-bold text-sm sm:text-lg tracking-tight leading-tight text-white truncate">
                             Barangay Maunlad
                         </h1>
-                        <p className="text-xs text-slate-300 font-medium mt-0.5">
-                            Bantay-Barangay Transparency Portal
+                        <p className="text-[10px] sm:text-xs text-slate-300 font-medium leading-tight truncate">
+                            Bantay-Barangay Portal
                         </p>
                     </div>
                 </div>
 
                 {/* Unified Navigation */}
-                <nav className="flex items-center gap-1.5 sm:gap-2">
+                <nav className="flex items-center gap-1 sm:gap-2 shrink-0">
                     {adminUser && (
                         <div className="hidden lg:flex flex-col items-end mr-3 pr-3 border-r border-white/15 text-right">
                             <span className="text-xs font-bold text-white">
@@ -103,17 +108,18 @@ export default function Navbar({
                             type="button"
                             onClick={() => setInfoOpen((prev) => !prev)}
                             className={navBtnClass(infoOpen || view === 'about')}
+                            aria-label="Barangay Info"
                         >
                             <Landmark size={14} />
-                            <span className="hidden sm:inline">Barangay Info</span>
+                            <span className="hidden md:inline">Barangay Info</span>
                             <ChevronDown
-                                size={13}
+                                size={12}
                                 className={`transition-transform ${infoOpen ? 'rotate-180' : ''}`}
                             />
                         </button>
 
                         {infoOpen && (
-                            <div className="absolute right-0 mt-2 w-76 rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-2 z-50 space-y-1">
+                            <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 mt-2 sm:w-76 rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-2 z-50 space-y-1">
                                 <button
                                     type="button"
                                     onClick={() => navigateAndClose('about')}
@@ -190,43 +196,46 @@ export default function Navbar({
                         type="button"
                         onClick={() => navigateAndClose('dashboard')}
                         className={navBtnClass(view === 'dashboard')}
+                        aria-label="Portal"
                     >
-                        <Home size={14} /> <span className="hidden sm:inline">Portal</span>
+                        <Home size={14} /> <span className="hidden md:inline">Portal</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => navigateAndClose('hotlines')}
                         className={navBtnClass(view === 'hotlines')}
+                        aria-label="Hotlines"
                     >
-                        <PhoneCall size={14} /> <span className="hidden sm:inline">Hotlines</span>
+                        <PhoneCall size={14} /> <span className="hidden md:inline">Hotlines</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => navigateAndClose('officials')}
                         className={navBtnClass(view === 'officials')}
+                        aria-label="Officials"
                     >
-                        <Users size={14} /> <span className="hidden sm:inline">Officials</span>
+                        <Users size={14} /> <span className="hidden md:inline">Officials</span>
                     </button>
 
-                    <div className="h-5 w-px bg-white/15 mx-1 hidden sm:block" />
+                    <div className="h-5 w-px bg-white/15 mx-0.5 hidden sm:block" />
 
                     {adminUser ? (
                         <button
                             type="button"
                             onClick={onLogout}
-                            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 flex items-center gap-1.5 transition"
+                            className="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 flex items-center gap-1.5 transition shrink-0"
                         >
-                            <LogOut size={13} /> Logout
+                            <LogOut size={13} /> <span>Logout</span>
                         </button>
                     ) : (
                         <button
                             type="button"
                             onClick={() => navigateAndClose('login')}
-                            className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1.5 shadow-xs transition"
+                            className="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1 sm:gap-1.5 shadow-xs transition shrink-0"
                         >
-                            <Lock size={13} /> Official Login
+                            <Lock size={12} /> <span>Login</span><span className="hidden sm:inline">Official</span>
                         </button>
                     )}
                 </nav>

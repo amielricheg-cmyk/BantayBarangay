@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, X, Sparkles } from 'lucide-react';
+import { Send, X, Sparkles, GripHorizontal } from 'lucide-react';
 
 const QUICK_PROMPTS = [
     'Kailan ang date ng mga natapos na project?',
@@ -119,6 +119,19 @@ export default function BarangayChatbot({ summary = {}, projects = [] }) {
             text: 'Kumusta! Ako si Bantay-AI ng Barangay Maunlad. Itanong mo lang ang kahit ano—schedule/petsa ng mga proyekto, natitirang pondo, detalye ng specific project, requirements sa dokumento, o 2027 plans!'
         }
     ]);
+
+    // Draggable offset state (x, y relative to bottom-right anchor)
+    const [offset, setOffset] = useState({ x: 0, y: -56 });
+    const [isDragging, setIsDragging] = useState(false);
+
+    const dragStateRef = useRef({
+        active: false,
+        moved: false,
+        startX: 0,
+        startY: 0,
+        originX: 0,
+        originY: 0
+    });
     const messagesEndRef = useRef(null);
 
     useEffect(() => {
@@ -126,6 +139,59 @@ export default function BarangayChatbot({ summary = {}, projects = [] }) {
             messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
         }
     }, [messages, open]);
+
+    const clampOffset = (nextX, nextY) => {
+        if (typeof window === 'undefined') return { x: nextX, y: nextY };
+        const maxLeft = -(window.innerWidth - 180);
+        const maxRight = 0;
+        const maxTop = -(window.innerHeight - 120);
+        const maxBottom = -12;
+
+        return {
+            x: Math.min(maxRight, Math.max(maxLeft, nextX)),
+            y: Math.min(maxBottom, Math.max(maxTop, nextY))
+        };
+    };
+
+    const handlePointerDown = (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        dragStateRef.current = {
+            active: true,
+            moved: false,
+            startX: e.clientX,
+            startY: e.clientY,
+            originX: offset.x,
+            originY: offset.y
+        };
+        setIsDragging(true);
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+    };
+
+    const handlePointerMove = (e) => {
+        if (!dragStateRef.current.active) return;
+        const dx = e.clientX - dragStateRef.current.startX;
+        const dy = e.clientY - dragStateRef.current.startY;
+
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+            dragStateRef.current.moved = true;
+        }
+
+        if (dragStateRef.current.moved) {
+            setOffset(clampOffset(dragStateRef.current.originX + dx, dragStateRef.current.originY + dy));
+        }
+    };
+
+    const handlePointerUp = (e) => {
+        if (!dragStateRef.current.active) return;
+        const wasMoved = dragStateRef.current.moved;
+        dragStateRef.current.active = false;
+        setIsDragging(false);
+        e.currentTarget.releasePointerCapture?.(e.pointerId);
+
+        if (!wasMoved) {
+            setOpen((prev) => !prev);
+        }
+    };
 
     const formatPeso = (val) =>
         `₱${Number(val || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
@@ -203,7 +269,7 @@ export default function BarangayChatbot({ summary = {}, projects = [] }) {
             );
         }
 
-        // 4. Specific project lookup (e.g., "kailan matatapos ang drainage", "magkano sa streetlight")
+        // 4. Specific project lookup
         const specificProj = findSpecificProject(q);
         if (specificProj && !hasAny(q, ['lahat', 'all projects', 'mga proyekto', 'mga natapos'])) {
             return (
@@ -217,7 +283,7 @@ export default function BarangayChatbot({ summary = {}, projects = [] }) {
             );
         }
 
-        // 5. Dates / Schedules of projects (e.g., "kailan ang date ng mga natapos na project")
+        // 5. Dates / Schedules of projects
         if (hasAny(q, ['kailan', 'kelan', 'when', 'date', 'petsa', 'schedule', 'sched', 'deadline', 'target', 'start', 'timeline'])) {
             let targetList = projects;
             let label = 'Schedule ng Lahat ng Proyekto';
@@ -344,9 +410,15 @@ export default function BarangayChatbot({ summary = {}, projects = [] }) {
     };
 
     return (
-        <div className="fixed bottom-5 right-5 z-50">
+        <div
+            style={{
+                transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+                touchAction: 'none'
+            }}
+            className="fixed bottom-5 right-5 z-50 select-none"
+        >
             {open && (
-                <div className="mb-3 w-80 sm:w-96 rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+                <div className="mb-3 w-80 sm:w-96 rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden touch-auto">
                     <div className="px-4 py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-emerald-900 text-white flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                             <BantayAiFace size={36} />
@@ -431,10 +503,15 @@ export default function BarangayChatbot({ summary = {}, projects = [] }) {
 
             <button
                 type="button"
-                onClick={() => setOpen((prev) => !prev)}
-                className="ml-auto flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-slate-900 hover:bg-blue-900 border border-emerald-400/50 text-white font-bold text-xs shadow-xl transition"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                className={`ml-auto flex items-center gap-2 pl-2 pr-3.5 py-2 rounded-full bg-slate-900 hover:bg-blue-900 border border-emerald-400/50 text-white font-bold text-xs shadow-xl transition ${
+                    isDragging ? 'cursor-grabbing scale-105' : 'cursor-grab'
+                }`}
             >
-                <BantayAiFace size={30} />
+                <GripHorizontal size={14} className="text-slate-400" />
+                <BantayAiFace size={28} />
                 <span>{open ? 'Close Bantay-AI' : 'Ask Bantay-AI'}</span>
             </button>
         </div>
