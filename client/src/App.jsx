@@ -71,9 +71,10 @@ export default function App() {
         }
 
         try {
-            const [projData, commentData, authLogData, sysLogData] = await Promise.all([
+            const [projData, commentData, docReqData, authLogData, sysLogData] = await Promise.all([
                 apiService.getProjects(search, statusFilter),
                 apiService.getComments(),
+                apiService.getDocRequests(),
                 apiService.getAuthLogs(),
                 apiService.getSystemLogs()
             ]);
@@ -82,11 +83,13 @@ export default function App() {
             const nextSummary = projData.summary || DEFAULT_SUMMARY;
             const nextSectors = projData.sectorBreakdown || [];
             const nextComments = commentData.comments || [];
+            const nextRequests = docReqData.requests || [];
 
             setProjects(nextProjects);
             setSummary(nextSummary);
             setSectorBreakdown(nextSectors);
             setComments(nextComments);
+            setDocRequests(nextRequests);
             setAuthLogs(authLogData.logs || []);
             setSystemLogs(sysLogData.logs || []);
 
@@ -95,6 +98,7 @@ export default function App() {
                 localStorage.setItem('bb_cache_summary', JSON.stringify(nextSummary));
                 localStorage.setItem('bb_cache_sectors', JSON.stringify(nextSectors));
                 localStorage.setItem('bb_cache_comments', JSON.stringify(nextComments));
+                localStorage.setItem('bb_doc_requests', JSON.stringify(nextRequests));
             }
         } catch (err) {
             console.warn('Backend waking up silently, retrying in 5s...', err);
@@ -106,7 +110,12 @@ export default function App() {
 
     useEffect(() => {
         loadAllData();
+        const intervalId = setInterval(() => {
+            loadAllData();
+        }, 8000);
+
         return () => {
+            clearInterval(intervalId);
             if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         };
     }, [loadAllData]);
@@ -157,20 +166,34 @@ export default function App() {
         await loadAllData();
     };
 
-    const handleSubmitDocRequest = (newReq) => {
-        setDocRequests((prev) => [newReq, ...prev]);
+    const handleSubmitDocRequest = async (newReq) => {
+        try {
+            await apiService.submitDocRequest(newReq);
+            await loadAllData();
+        } catch (err) {
+            console.error('Failed to sync document request:', err);
+            alert(err?.message || 'Hindi na-save ang document request sa database. Subukan muli.');
+        }
     };
 
-    const handleMarkDocReady = (id) => {
-        setDocRequests((prev) =>
-            prev.map((r) => (r.id === id ? { ...r, status: 'Ready for Pickup' } : r))
-        );
+    const handleMarkDocReady = async (id) => {
+        try {
+            await apiService.updateDocRequestStatus(id, 'Ready for Pickup');
+            await loadAllData();
+        } catch (err) {
+            console.error('Failed to mark request ready:', err);
+            alert(err?.message || 'Hindi na-update ang status.');
+        }
     };
 
-    const handleMarkDocPickedUp = (id) => {
-        setDocRequests((prev) =>
-            prev.map((r) => (r.id === id ? { ...r, status: 'Picked Up' } : r))
-        );
+    const handleMarkDocPickedUp = async (id) => {
+        try {
+            await apiService.updateDocRequestStatus(id, 'Picked Up');
+            await loadAllData();
+        } catch (err) {
+            console.error('Failed to mark request picked up:', err);
+            alert(err?.message || 'Hindi na-update ang status.');
+        }
     };
 
     const pendingDocCount = docRequests.filter(

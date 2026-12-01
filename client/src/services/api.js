@@ -156,5 +156,33 @@ export const apiService = {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Failed to delete comment');
         return data;
+    },
+
+    // Resident Document Requests (Synced via Backend + MySQL)
+    getDocRequests: async () => {
+        const res = await fetch(`${API_BASE}/requests`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to load document requests');
+        return data;
+    },
+    submitDocRequest: async (payload) => {
+        const res = await fetch(`${API_BASE}/requests`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to submit document request');
+        return data;
+    },
+    updateDocRequestStatus: async (id, status) => {
+        const res = await fetch(`${API_BASE}/requests/${id}/status`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ status })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to update request status');
+        return data;
     }
 };
