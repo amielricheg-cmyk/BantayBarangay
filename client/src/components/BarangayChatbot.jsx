@@ -3,7 +3,7 @@ import { Send, X, Sparkles, GripHorizontal, Bot, RotateCcw } from 'lucide-react'
 
 const QUICK_PROMPTS = [
     'Hi! Ano kaya mong sagutin?',
-    'Kailan ang date ng mga natapos na project?',
+    'History at profile ng Barangay Maunlad?',
     'Magkano ang natitirang pondo at utilization rate?',
     'Ano requirements sa Barangay Clearance?'
 ];
@@ -110,6 +110,25 @@ function BantayAiFace({ size = 34 }) {
     );
 }
 
+// Renders **bold** text cleanly without raw asterisks
+function FormattedText({ text }) {
+    const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+    return (
+        <>
+            {parts.map((part, i) => {
+                if (part.startsWith('**') && part.endsWith('**')) {
+                    return (
+                        <strong key={i} className="font-bold">
+                            {part.slice(2, -2)}
+                        </strong>
+                    );
+                }
+                return <React.Fragment key={i}>{part}</React.Fragment>;
+            })}
+        </>
+    );
+}
+
 const hasAny = (text, keywords) => keywords.some((kw) => text.includes(kw));
 
 const formatPeso = (val) =>
@@ -126,11 +145,9 @@ const formatDateShort = (dateStr) => {
     });
 };
 
-// Safe simple math evaluator for basic arithmetic queries (e.g., "500000 - 320000" or "15% of 610000")
 const tryEvaluateMath = (raw) => {
     const cleaned = raw.trim().toLowerCase();
 
-    // Pattern: X% of Y
     const pctMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|ng)\s*(\d+(?:,\d{3})*(?:\.\d+)?)/);
     if (pctMatch) {
         const pct = parseFloat(pctMatch[1]);
@@ -141,14 +158,13 @@ const tryEvaluateMath = (raw) => {
         }
     }
 
-    // Only allow pure arithmetic expressions with numbers, spaces, +, -, *, /, parentheses
     const expr = cleaned.replace(/,/g, '').replace(/×|x(?=\s*\d)/g, '*');
     if (/^[0-9+\-*/().\s]+$/.test(expr) && /[+\-*/]/.test(expr) && /\d/.test(expr)) {
         try {
             // eslint-disable-next-line no-new-func
             const result = Function(`"use strict"; return (${expr});`)();
             if (typeof result === 'number' && Number.isFinite(result)) {
-                return `🧮 **Result:**\n\`${expr.trim()}\` = **${result.toLocaleString('en-PH', { maximumFractionDigits: 4 })}**`;
+                return `🧮 **Result:**\n${expr.trim()} = **${result.toLocaleString('en-PH', { maximumFractionDigits: 4 })}**`;
             }
         } catch {
             return null;
@@ -157,49 +173,51 @@ const tryEvaluateMath = (raw) => {
     return null;
 };
 
-// General knowledge lookup via Wikipedia REST API when question is outside Barangay Maunlad data
+// Smarter general knowledge lookup using Wikipedia Search API + Summary API ("Sariling Google")
 const searchGeneralKnowledge = async (rawQuestion) => {
-    const stopPhrases = [
-        /^(ano ang|ano yung|ano ba ang|what is|what are|who is|sino si|sino ang|ipaliwanag ang|explain)\s+/i,
-        /\?$/g
-    ];
-    let topic = rawQuestion.trim();
-    for (const pattern of stopPhrases) {
-        topic = topic.replace(pattern, '');
-    }
-    topic = topic.trim();
-    if (!topic || topic.length < 2) return null;
+    const cleanQuery = rawQuestion
+        .replace(/^(ano ang|ano yung|ano ba ang|ano ang ibig sabihin ng|what is|what are|who is|who invented|sino si|sino ang|sino gumawa ng|ipaliwanag ang|explain|tell me about|history of)\s+/i, '')
+        .replace(/\?$/g, '')
+        .trim();
+
+    if (!cleanQuery || cleanQuery.length < 2) return null;
 
     try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 4500);
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-        // Try English Wikipedia summary first, then Tagalog Wikipedia
-        const endpoints = [
-            `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topic)}`,
-            `https://tl.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topic)}`
-        ];
+        // Step 1: Search Wikipedia for the best matching article title
+        const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanQuery)}&srlimit=1&format=json&origin=*`;
+        const searchRes = await fetch(searchUrl, { signal: controller.signal });
+        if (searchRes.ok) {
+            const searchData = await searchRes.json();
+            const topTitle = searchData?.query?.search?.[0]?.title;
 
-        for (const url of endpoints) {
-            const res = await fetch(url, { signal: controller.signal });
-            if (!res.ok) continue;
-            const data = await res.json();
-            if (data && data.extract && data.type !== 'disambiguation') {
-                clearTimeout(timeoutId);
-                const summaryText =
-                    data.extract.length > 460
-                        ? `${data.extract.slice(0, 460).trim()}...`
-                        : data.extract;
-                return (
-                    `🌐 **General Knowledge (${data.title}):**\n` +
-                    `${summaryText}\n\n` +
-                    `*(Source: Wikipedia — kung may kinalaman ito sa Barangay Maunlad, pakilinaw lang para mai-connect ko sa system.)*`
+            if (topTitle) {
+                const summaryRes = await fetch(
+                    `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle)}`,
+                    { signal: controller.signal }
                 );
+                if (summaryRes.ok) {
+                    const summaryData = await summaryRes.json();
+                    if (summaryData?.extract) {
+                        clearTimeout(timeoutId);
+                        const extract =
+                            summaryData.extract.length > 480
+                                ? `${summaryData.extract.slice(0, 480).trim()}...`
+                                : summaryData.extract;
+                        return (
+                            `🌐 **${summaryData.title}**\n` +
+                            `${extract}\n\n` +
+                            `*(Source: Quick Web Knowledge Lookup)*`
+                        );
+                    }
+                }
             }
         }
         clearTimeout(timeoutId);
     } catch {
-        // Ignore network/timeout error and fall back gracefully
+        // Graceful fallback
     }
     return null;
 };
@@ -209,8 +227,8 @@ const INITIAL_MESSAGES = [
         sender: 'ai',
         text:
             '👋 **Kumusta! Ako si Bantay-AI** ng Barangay Maunlad.\n' +
-            'Alam ko ang **live budget, projects, schedules, documents, hotlines, officials, at 2027 plans** ng system mo—at may **general knowledge lookup** din ako para sa ibang tanong.\n\n' +
-            'Subukan mong mag-*"hi"* o magtanong ng kahit ano!'
+            'Alam ko ang **history & profile ng barangay, live budget, projects, schedules, documents, hotlines, officials, at 2027 plans**—at may **quick web search** din ako para sa general questions!\n\n' +
+            'Mag-*"hi"* ka lang o magtanong ng kahit ano.'
     }
 ];
 
@@ -300,16 +318,18 @@ export default function BarangayChatbot({
 
     const findSpecificProject = (q) => {
         if (!projects.length) return null;
+        // Exclude generic words like "barangay" and "maunlad" so they don't falsely match every project
         const stopWords = new Set([
-            'kailan', 'kelan', 'when', 'date', 'petsa', 'schedule', 'magkano', 'budget',
-            'project', 'proyekto', 'yung', 'ang', 'mga', 'ng', 'sa', 'na', 'natapos',
-            'done', 'ongoing', 'status', 'sino', 'ano', 'what', 'how', 'much', 'the', 'for', 'detalye'
+            'barangay', 'brgy', 'maunlad', 'council', 'kailan', 'kelan', 'when', 'date',
+            'petsa', 'schedule', 'magkano', 'budget', 'project', 'proyekto', 'yung',
+            'ang', 'mga', 'ng', 'sa', 'na', 'natapos', 'done', 'ongoing', 'status',
+            'sino', 'ano', 'what', 'how', 'much', 'the', 'for', 'detalye', 'history', 'about'
         ]);
 
         const queryTokens = q
             .replace(/[^a-z0-9\s]/g, ' ')
             .split(/\s+/)
-            .filter((w) => w.length >= 3 && !stopWords.has(w));
+            .filter((w) => w.length >= 4 && !stopWords.has(w));
 
         if (queryTokens.length === 0) return null;
 
@@ -317,7 +337,7 @@ export default function BarangayChatbot({
         let bestScore = 0;
 
         for (const p of projects) {
-            const haystack = `${p.project_title || ''} ${p.sector || ''} ${p.target_beneficiaries || ''} ${p.kagawad || ''}`.toLowerCase();
+            const haystack = `${p.project_title || ''} ${p.sector || ''} ${p.target_beneficiaries || ''}`.toLowerCase();
             let score = 0;
             for (const token of queryTokens) {
                 if (haystack.includes(token)) score += 1;
@@ -342,7 +362,7 @@ export default function BarangayChatbot({
         const doneProjects = projects.filter((p) => p.status === 'Done');
         const ongoingProjects = projects.filter((p) => p.status === 'Ongoing');
 
-        // 0. Greetings & conversational openers (e.g., "hi", "hello", "kumusta", "hey")
+        // 0. Greetings
         const greetingExact = new Set([
             'hi', 'hey', 'hello', 'yo', 'kumusta', 'kamusta', 'musta',
             'good morning', 'good afternoon', 'good evening', 'magandang araw',
@@ -350,31 +370,32 @@ export default function BarangayChatbot({
         ]);
         if (
             greetingExact.has(wordsOnly) ||
-            (q.length <= 14 && hasAny(q, ['hi', 'hello', 'kumusta', 'kamusta', 'good morning', 'good afternoon', 'good evening']))
+            (q.length <= 15 && hasAny(q, ['hi', 'hello', 'kumusta', 'kamusta', 'good morning', 'good afternoon', 'good evening']))
         ) {
             return (
-                `👋 **Hello! Kumusta ka?** Masaya akong tulungan ka ngayon!\n` +
+                `👋 **Hello! Kumusta ka?** Masaya akong tulungan ka!\n` +
                 `Kasalukuyang naka-sync ang **${projects.length} projects** (${doneProjects.length} Done, ${ongoingProjects.length} Ongoing) at **${formatPeso(remaining)}** remaining budget.\n\n` +
-                `Ano ang gusto mong alamin? Pwede kang magtanong tungkol sa:\n` +
-                `• **Pondo & Budget** (allocated, spent, utilization, savings)\n` +
-                `• **Projects & Dates** (ongoing, completed/done, specific project)\n` +
-                `• **Documents** (Indigency, Cedula, Residency, Clearance)\n` +
-                `• **General / Kahit anong topic** (parang quick search assistant)`
+                `Subukan mong itanong:\n` +
+                `• *"History at profile ng Barangay Maunlad"*\n` +
+                `• *"Magkano ang natitirang pondo?"*\n` +
+                `• *"Ano requirements sa Barangay Clearance?"*\n` +
+                `• O kahit anong **general knowledge** question!`
             );
         }
 
-        // Thanks / closing
+        // Thanks
         if (q.length <= 24 && hasAny(q, ['salamat', 'thanks', 'thank you', 'ty', 'ayos', 'galing'])) {
-            return '😊 **Walang anuman!** Kapag may iba ka pang tanong tungkol sa barangay system o kahit anong topic, nandito lang ako!';
+            return '😊 **Walang anuman!** Kapag may iba ka pang tanong, nandito lang ako!';
         }
 
-        // Capabilities / "ano kaya mo"
+        // Capabilities
         if (hasAny(q, ['ano kaya mo', 'what can you do', 'paano ka gumagana', 'help', 'tulong'])) {
             return (
                 `🤖 **Mga Kaya Kong Gawin:**\n` +
-                `1. **System Data:** Live budget, savings, utilization rate, lahat ng proyekto at petsa nila, 2027 AIP, officials, hotlines, at audit rules.\n` +
-                `2. **Document Guide:** Fees, requirements, form fields, at pickup steps para sa Indigency, Cedula, Residency, at Clearance.\n` +
-                `3. **Math & General Info:** Mabilis na calculation at general topic lookup kapag may tanong ka sa labas ng barangay records.`
+                `1. **Barangay Info & History:** Kasaysayan, vision/mission, officials, hotlines, at audit policies ng Barangay Maunlad.\n` +
+                `2. **Live Fiscal & Projects:** Budget allocated, spent, savings, utilization rate, schedules, at 2027 AIP.\n` +
+                `3. **Document Services:** Fees, requirements, at pickup steps para sa Indigency, Cedula, Residency, at Clearance.\n` +
+                `4. **Math & Web Search:** Calculator at quick general knowledge lookup para sa ibang topics.`
             );
         }
 
@@ -382,14 +403,28 @@ export default function BarangayChatbot({
         const mathAns = tryEvaluateMath(rawQuestion);
         if (mathAns) return mathAns;
 
-        // 1. Specific document checks
+        // 1. Barangay Maunlad History, Profile, Vision, Mission, Puroks, Location
+        if (
+            hasAny(q, ['history', 'kasaysayan', 'tungkol sa barangay', 'about barangay', 'profile', 'vision', 'mission', 'purok', 'pook', 'saan matatagpuan', 'location', 'populasyon', 'population']) &&
+            !hasAny(q, ['proyekto', 'project', 'clearance', 'residency', 'indigency', 'cedula'])
+        ) {
+            return (
+                `🏛️ **Profile & Kasaysayan ng Barangay Maunlad:**\n` +
+                `• **Pinagmulan:** Itinatag bilang isang progresibong komunidad na nakasentro sa bukas na pamamahala (*"Pondo Natin, Karapatan Natin, Kinabukasan Natin"*), alinsunod sa **RA 7160 (Local Government Code)** full disclosure policy.\n` +
+                `• **Nasasakupan:** Binubuo ng **Pook 1 hanggang Pook 5**, na may aktibong mga programa sa Infrastructure, Health & Sanitation, Disaster Resilience, at Youth/Digital Literacy.\n` +
+                `• **Vision & Mission:** Isang ligtas, transparent, at maunlad na barangay kung saan bawat piso ng pondo ay may malinaw na resibo at direktang benepisyo sa mamamayan.\n\n` +
+                `*(Makikita rin ang kumpletong detalye sa **Barangay Info** tab sa top navigation bar.)*`
+            );
+        }
+
+        // 2. Specific document checks
         for (const doc of DOC_GUIDES) {
             if (hasAny(q, doc.keys)) {
                 return doc.reply;
             }
         }
 
-        // 2. General documents / requirements / fees
+        // 3. General documents / requirements / fees
         if (hasAny(q, ['dokumento', 'document', 'requirements', 'req', 'fee', 'bayad', 'magkano ang kuha', 'certificate', 'certs'])) {
             return (
                 '📋 **Available Barangay Documents & Fees:**\n' +
@@ -401,7 +436,7 @@ export default function BarangayChatbot({
             );
         }
 
-        // 3. Document pickup workflow & live queue count
+        // 4. Document pickup workflow
         if (hasAny(q, ['pickup', 'pick up', 'time slot', 'reference', 'ref code', 'claimed', 'picked up']) && !hasAny(q, ['proyekto', 'project'])) {
             const activeReqCount = Array.isArray(docRequests)
                 ? docRequests.filter((r) => r.status !== 'Picked Up' && r.status !== 'Done').length
@@ -416,7 +451,7 @@ export default function BarangayChatbot({
             );
         }
 
-        // 4. Specific project lookup
+        // 5. Specific project lookup
         const specificProj = findSpecificProject(q);
         if (specificProj && !hasAny(q, ['lahat', 'all projects', 'mga proyekto', 'mga natapos'])) {
             return (
@@ -430,7 +465,7 @@ export default function BarangayChatbot({
             );
         }
 
-        // 5. Dates / Schedules of projects
+        // 6. Dates / Schedules of projects
         if (hasAny(q, ['kailan', 'kelan', 'when', 'date', 'petsa', 'schedule', 'sched', 'deadline', 'target', 'start', 'timeline'])) {
             let targetList = projects;
             let label = 'Schedule ng Lahat ng Proyekto';
@@ -457,7 +492,7 @@ export default function BarangayChatbot({
             return `📅 **${label} (${targetList.length}):**\n${dateLines}`;
         }
 
-        // 6. Highest / Lowest budget project
+        // 7. Highest / Lowest budget project
         if (hasAny(q, ['pinakamahal', 'pinakamalaki', 'highest', 'largest', 'pinakamura', 'pinakamaliit', 'lowest', 'smallest'])) {
             if (!projects.length) return 'Wala pang proyekto sa ledger.';
             const sorted = [...projects].sort(
@@ -475,7 +510,7 @@ export default function BarangayChatbot({
             );
         }
 
-        // 7. Budget, savings, spent, or utilization rate
+        // 8. Budget, savings, spent, or utilization rate
         if (hasAny(q, ['savings', 'ipon', 'natitira', 'remaining', 'pondo', 'budget', 'allocated', 'spent', 'nagastos', 'utilization', 'rate', 'percent'])) {
             const sectorNote =
                 Array.isArray(sectorBreakdown) && sectorBreakdown.length > 0
@@ -491,7 +526,7 @@ export default function BarangayChatbot({
             );
         }
 
-        // 8. General project list
+        // 9. General project list
         if (hasAny(q, ['proyekto', 'project', 'ledger', 'ongoing', 'done', 'completed', 'tapos', 'listahan', 'ilan'])) {
             if (!projects.length) {
                 return 'Wala pang naka-load na proyekto sa live ledger sa ngayon.';
@@ -514,7 +549,7 @@ export default function BarangayChatbot({
             return `🏗️ **Mga Proyekto (${matched.length} records):**\n${lines}`;
         }
 
-        // 9. 2027 Annual Investment Program (AIP)
+        // 10. 2027 Annual Investment Program (AIP)
         if (hasAny(q, ['2027', 'aip', 'planned', 'plano', 'susunod na taon', 'pipeline'])) {
             const total2027 = PLANNED_2027_ITEMS.reduce((sum, item) => sum + item.budget, 0);
             const lines = PLANNED_2027_ITEMS.map(
@@ -523,7 +558,7 @@ export default function BarangayChatbot({
             return `🗓️ **Proposed FY 2027 AIP (${formatPeso(total2027)} Total):**\n${lines}`;
         }
 
-        // 10. Officials, developer, hall hours, hotlines, comments, or audit policy
+        // 11. Officials, developer, hall hours, hotlines, comments, or audit policy
         if (hasAny(q, ['kapitan', 'official', 'opisyal', 'kagawad', 'council', 'sino ang namumuno'])) {
             return '🏛️ Ang kasalukuyang **Punong Barangay** ay si **Hon. Juan Dela Cruz** kasama ang **Barangay Council**. Makikita ang buong listahan sa **Officials** tab sa top navigation bar.';
         }
@@ -532,7 +567,7 @@ export default function BarangayChatbot({
             return '💻 Ang **Bantay-Barangay Transparency Portal** ay binuo ni **Amiel Riche Laurio Guteza** (BSIT-3A, TUP-Manila) para sa transparent na pagsubaybay ng pondo at serbisyo ng barangay.';
         }
 
-        if (hasAny(q, ['oras', 'hours', 'bukas', 'hall', 'hotline', 'emergency', 'tulong', 'sunog', 'pulis', 'ambulansya'])) {
+        if (hasAny(q, ['oras', 'hours', 'bukas', 'hall', 'hotline', 'emergency', 'sunog', 'pulis', 'ambulansya'])) {
             return '📞 Ang **Barangay Hall** ay bukas **Mon–Fri, 8:00 AM – 5:00 PM**. Para sa emergency at quick response numbers, buksan ang **Hotlines** tab sa navigation bar.';
         }
 
@@ -545,21 +580,21 @@ export default function BarangayChatbot({
             return '🔒 Para sa transparency at auditability, nakatala sa **Audit Logs** ang lahat ng galaw ng admin at hindi nabubura ang records mula sa public ledger.';
         }
 
-        // 11. General knowledge lookup ("sariling google" mode) for broader questions
+        // 12. General knowledge lookup ("sariling google")
         const wikiResult = await searchGeneralKnowledge(rawQuestion);
         if (wikiResult) {
             return wikiResult;
         }
 
-        // 12. Smart helpful fallback
+        // 13. Smart fallback
         return (
-            `🤔 Hindi ko eksaktong nahanap iyan sa local records o quick lookup, pero narito ang live snapshot ng **Barangay Maunlad**:\n` +
+            `🤔 Hindi ko nahanap ang eksaktong sagot para diyan, pero narito ang live snapshot ng **Barangay Maunlad**:\n` +
             `• **Remaining Budget:** ${formatPeso(remaining)} (${utilization}% ng ${formatPeso(allocated)} ang nagamit)\n` +
             `• **Projects:** ${doneProjects.length} Done, ${ongoingProjects.length} Ongoing\n\n` +
-            `Subukan mong itanong:\n` +
-            `– *"Kailan ang date ng mga natapos na project?"*\n` +
+            `Subukang itanong:\n` +
+            `– *"History at profile ng Barangay Maunlad"*\n` +
             `– *"Magkano ang budget sa drainage?"*\n` +
-            `– *"Ano requirements sa Indigency o Clearance?"*`
+            `– *"Ano requirements sa Clearance?"*`
         );
     };
 
@@ -594,7 +629,6 @@ export default function BarangayChatbot({
         >
             {open && (
                 <div className="mb-3 w-80 sm:w-96 rounded-3xl bg-white shadow-2xl border border-slate-200/90 overflow-hidden touch-auto ring-1 ring-slate-900/5">
-                    {/* Header */}
                     <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B1736] via-blue-900 to-emerald-900 text-white flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                             <div className="relative">
@@ -638,7 +672,6 @@ export default function BarangayChatbot({
                         </div>
                     </div>
 
-                    {/* Messages Area */}
                     <div className="p-3.5 max-h-80 overflow-y-auto space-y-3 bg-gradient-to-b from-slate-50 to-slate-100/70 text-xs">
                         {messages.map((msg, idx) => (
                             <div
@@ -655,7 +688,7 @@ export default function BarangayChatbot({
                                             : 'bg-white text-slate-800 border border-slate-200/90 rounded-bl-sm shadow-2xs'
                                     }`}
                                 >
-                                    {msg.text}
+                                    <FormattedText text={msg.text} />
                                 </div>
                             </div>
                         ))}
@@ -672,7 +705,6 @@ export default function BarangayChatbot({
                         <div ref={messagesEndRef} />
                     </div>
 
-                    {/* Quick Prompts */}
                     <div className="px-3.5 py-2 bg-white border-t border-slate-100 flex flex-wrap gap-1.5">
                         {QUICK_PROMPTS.map((prompt) => (
                             <button
@@ -687,7 +719,6 @@ export default function BarangayChatbot({
                         ))}
                     </div>
 
-                    {/* Input Form */}
                     <form
                         onSubmit={(e) => {
                             e.preventDefault();
