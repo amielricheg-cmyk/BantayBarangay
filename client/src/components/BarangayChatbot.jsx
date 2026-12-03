@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, X, Sparkles, GripHorizontal, RotateCcw } from 'lucide-react';
+import { Send, X, Sparkles, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 
 /* ------------------------------------------------------------------ */
 /*  Static barangay knowledge (also sent to the AI as context)         */
@@ -291,10 +291,6 @@ export default function BarangayChatbot({
     const [aiOnline, setAiOnline] = useState(true);
     const [messages, setMessages] = useState(INITIAL_MESSAGES);
 
-    const [offset, setOffset] = useState({ x: 0, y: -56 });
-    const [isDragging, setIsDragging] = useState(false);
-
-    const dragStateRef = useRef({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 });
     const scrollRef = useRef(null);
     const inputRef = useRef(null);
 
@@ -306,51 +302,16 @@ export default function BarangayChatbot({
     }, [messages, thinking, open]);
 
     useEffect(() => {
-        if (open && !thinking) inputRef.current?.focus();
+        if (open && !thinking) inputRef.current?.focus({ preventScroll: true });
     }, [open, thinking]);
 
-    /* ---------- drag the launcher ---------- */
-
-    const clampOffset = (nextX, nextY) => {
-        if (typeof window === 'undefined') return { x: nextX, y: nextY };
-        return {
-            x: Math.min(0, Math.max(-(window.innerWidth - 180), nextX)),
-            y: Math.min(-12, Math.max(-(window.innerHeight - 120), nextY))
-        };
-    };
-
-    const handlePointerDown = (e) => {
-        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-        dragStateRef.current = {
-            active: true,
-            moved: false,
-            startX: e.clientX,
-            startY: e.clientY,
-            originX: offset.x,
-            originY: offset.y
-        };
-        setIsDragging(true);
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-    };
-
-    const handlePointerMove = (e) => {
-        const s = dragStateRef.current;
-        if (!s.active) return;
-        const dx = e.clientX - s.startX;
-        const dy = e.clientY - s.startY;
-        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) s.moved = true;
-        if (s.moved) setOffset(clampOffset(s.originX + dx, s.originY + dy));
-    };
-
-    const handlePointerUp = (e) => {
-        const s = dragStateRef.current;
-        if (!s.active) return;
-        const wasMoved = s.moved;
-        s.active = false;
-        setIsDragging(false);
-        e.currentTarget.releasePointerCapture?.(e.pointerId);
-        if (!wasMoved) setOpen((prev) => !prev);
-    };
+    // press Esc to close the panel
+    useEffect(() => {
+        if (!open) return undefined;
+        const onKey = (e) => e.key === 'Escape' && setOpen(false);
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [open]);
 
     /* ---------- numbers shared by AI context + offline engine ---------- */
 
@@ -505,6 +466,28 @@ export default function BarangayChatbot({
         return `🤔 Medyo **busy ang AI** ngayon. Subukan ulit pagkatapos ng ilang segundo, o itanong ang tungkol sa **pondo, proyekto, dokumento, o 2027 plan**.`;
     };
 
+    /* ---------- instant answers that never need the AI (saves free quota) ---------- */
+
+    const quickLocalReply = async (text) => {
+        const q = text.toLowerCase().trim();
+        const wordsOnly = q.replace(/[^a-z\s]/g, '').trim();
+
+        if (['hi', 'hello', 'hey', 'kumusta', 'kamusta', 'musta'].includes(wordsOnly)) {
+            return `Hi! Kumusta ka? 👋\nNaka-sync ang **${projects.length} projects** (${doneProjects.length} Done, ${ongoingProjects.length} Ongoing) at **${formatPeso(remaining)}** remaining budget. Ano ang gusto mong malaman?`;
+        }
+        if (q.length <= 24 && hasAny(q, ['salamat', 'thanks', 'thank you'])) {
+            return '😊 Walang anuman! Kapag may iba ka pang tanong, nandito lang ako.';
+        }
+        const mathAns = tryEvaluateMath(text);
+        if (mathAns) return mathAns;
+
+        if (text === QUICK_PROMPTS[0]) {
+            return '🤖 **Kaya kong sagutin ang:**\n• **Barangay info:** kasaysayan, vision/mission, officials, hours\n• **Pondo at proyekto:** budget, nagastos, natitira, schedules, 2027 plan\n• **Dokumento:** fees at requirements\n• **General questions:** English man o Tagalog, tulad ng science, history, math, at iba pa';
+        }
+        if (QUICK_PROMPTS.slice(1, 4).includes(text)) return localReply(text);
+        return null;
+    };
+
     /* ---------- send ---------- */
 
     const handleSend = async (textToSend) => {
@@ -516,15 +499,17 @@ export default function BarangayChatbot({
         setInput('');
         setThinking(true);
 
-        // try the AI, and retry once after a short pause (free-tier limits are per-minute)
-        let replyText;
+        // instant local answer first; otherwise ask the AI (retry once, but not when rate-limited)
+        let replyText = await quickLocalReply(trimmed);
         for (let attempt = 1; attempt <= 2 && !replyText; attempt += 1) {
             try {
                 replyText = await askAI(history);
                 setAiOnline(true);
             } catch (err) {
                 console.warn(`Bantay-AI: AI endpoint unavailable (attempt ${attempt}).`, err);
-                if (attempt === 1) await new Promise((r) => setTimeout(r, 2500));
+                const limited = /quota|exhaust|rate|429/i.test(String(err?.message));
+                if (limited || attempt === 2) break;
+                await new Promise((r) => setTimeout(r, 2500));
             }
         }
         if (!replyText) {
@@ -541,158 +526,162 @@ export default function BarangayChatbot({
         setInput('');
     };
 
-    /* ---------- UI ---------- */
+    /* ---------- UI: tab docked on the right edge, slides out into a chat panel ---------- */
 
     return (
         <div
-            style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`, touchAction: 'none' }}
-            className="fixed bottom-5 right-5 z-50 select-none"
+            className={`fixed inset-y-0 right-0 z-50 flex items-center pointer-events-none transition-transform duration-300 ease-out motion-reduce:transition-none ${
+                open ? 'translate-x-0' : 'translate-x-[calc(100vw-3.25rem)] sm:translate-x-[26rem]'
+            }`}
         >
-            {open && (
-                <div className="mb-3 w-[calc(100vw-2.5rem)] sm:w-[26rem] rounded-3xl bg-white shadow-2xl border border-slate-200/90 overflow-hidden touch-auto ring-1 ring-slate-900/5">
-                    {/* Header */}
-                    <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B1736] via-blue-900 to-emerald-900 text-white flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="relative">
-                                <BantayAiFace size={40} />
-                                <span
-                                    title={aiOnline ? 'Online' : 'Offline mode'}
-                                    className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-[#0B1736] ${
-                                        aiOnline ? 'bg-emerald-400' : 'bg-amber-400'
-                                    }`}
-                                />
-                            </div>
-                            <div>
-                                <div className="text-sm font-extrabold flex items-center gap-1.5">
-                                    Bantay-AI
-                                    <Sparkles size={12} className="text-amber-300" />
-                                </div>
-                                <div className="text-[11px] text-blue-100/90">
-                                    {aiOnline ? 'Tanong ka lang, English o Tagalog' : 'Busy ang AI — limited answers muna'}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                            <button
-                                type="button"
-                                onClick={handleResetChat}
-                                title="New chat"
-                                aria-label="New chat"
-                                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition"
-                            >
-                                <RotateCcw size={14} />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setOpen(false)}
-                                title="Close chat"
-                                aria-label="Close chat"
-                                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition"
-                            >
-                                <X size={15} />
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Messages */}
-                    <div
-                        ref={scrollRef}
-                        className="p-3.5 h-[22rem] sm:h-[26rem] max-h-[55vh] overflow-y-auto space-y-3 bg-slate-50 text-[13px] select-text"
-                    >
-                        {messages.map((msg, idx) => (
-                            <div
-                                key={idx}
-                                className={`flex items-start gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                            >
-                                {msg.sender === 'ai' && <BantayAiFace size={28} />}
-                                <div
-                                    className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 leading-relaxed break-words ${
-                                        msg.sender === 'user'
-                                            ? 'bg-[#0B1736] text-white font-medium rounded-tr-sm'
-                                            : 'bg-white text-slate-800 border border-slate-200 rounded-tl-sm'
-                                    }`}
-                                >
-                                    <RichText text={msg.text} />
-                                </div>
-                            </div>
-                        ))}
-
-                        {thinking && (
-                            <div className="flex items-start gap-2">
-                                <BantayAiFace size={28} />
-                                <div className="rounded-2xl rounded-tl-sm px-4 py-3 bg-white border border-slate-200 flex items-center gap-1">
-                                    {[0, 150, 300].map((d) => (
-                                        <span
-                                            key={d}
-                                            className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce"
-                                            style={{ animationDelay: `${d}ms` }}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Quick prompts: one scrolling row, never eats chat space */}
-                    <div className="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
-                        {QUICK_PROMPTS.map((prompt) => (
-                            <button
-                                key={prompt}
-                                type="button"
-                                disabled={thinking}
-                                onClick={() => handleSend(prompt)}
-                                className="shrink-0 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200 transition disabled:opacity-50"
-                            >
-                                {prompt}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* Input */}
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            handleSend();
-                        }}
-                        className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2"
-                    >
-                        <input
-                            ref={inputRef}
-                            type="text"
-                            value={input}
-                            disabled={thinking}
-                            maxLength={500}
-                            onChange={(e) => setInput(e.target.value)}
-                            placeholder="Mag-hi o magtanong ng kahit ano..."
-                            className="flex-1 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-[13px] outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 transition"
-                        />
-                        <button
-                            type="submit"
-                            disabled={thinking || !input.trim()}
-                            className="p-2.5 rounded-xl bg-[#0B1736] hover:bg-blue-900 disabled:opacity-50 text-white transition"
-                            aria-label="Send message"
-                        >
-                            <Send size={15} />
-                        </button>
-                    </form>
-                </div>
-            )}
-
-            {/* Launcher (drag to move, click to open) */}
+            {/* Edge tab (always visible) */}
             <button
                 type="button"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                className={`ml-auto flex items-center gap-2 pl-2 pr-3.5 py-2 rounded-full bg-[#0B1736] hover:bg-blue-900 border border-emerald-400/50 text-white font-bold text-xs shadow-xl transition ${
-                    isDragging ? 'cursor-grabbing scale-105' : 'cursor-grab'
-                }`}
+                onClick={() => setOpen((prev) => !prev)}
+                aria-label={open ? 'Isara ang Bantay-AI' : 'Buksan ang Bantay-AI'}
+                aria-expanded={open}
+                className="pointer-events-auto flex flex-col items-center gap-2 w-12 py-3.5 rounded-l-2xl bg-[#0B1736] hover:bg-blue-900 border border-r-0 border-emerald-400/50 text-white shadow-xl transition-colors select-none focus-visible:outline-2 focus-visible:outline-emerald-400"
             >
-                <GripHorizontal size={14} className="text-slate-400" />
-                <BantayAiFace size={28} />
-                <span>{open ? 'Close Bantay-AI' : 'Ask Bantay-AI'}</span>
+                <BantayAiFace size={30} />
+                <span className="text-[11px] font-bold tracking-wide [writing-mode:vertical-rl] py-1">
+                    {open ? 'Isara' : 'Ask Bantay-AI'}
+                </span>
+                {open ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
             </button>
+
+            {/* Chat panel */}
+            <div
+                aria-hidden={!open}
+                style={{
+                    visibility: open ? 'visible' : 'hidden',
+                    transition: open ? 'visibility 0s' : 'visibility 0s linear 300ms'
+                }}
+                className="pointer-events-auto w-[calc(100vw-3.25rem)] sm:w-[26rem] h-[min(38rem,calc(100vh-2rem))] flex flex-col bg-white rounded-l-3xl shadow-2xl border border-r-0 border-slate-200 overflow-hidden"
+            >
+                {/* Header */}
+                <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B1736] via-blue-900 to-emerald-900 text-white flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-3">
+                        <div className="relative">
+                            <BantayAiFace size={40} />
+                            <span
+                                title={aiOnline ? 'Online' : 'Limited mode'}
+                                className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-[#0B1736] ${
+                                    aiOnline ? 'bg-emerald-400' : 'bg-amber-400'
+                                }`}
+                            />
+                        </div>
+                        <div>
+                            <div className="text-sm font-extrabold flex items-center gap-1.5">
+                                Bantay-AI
+                                <Sparkles size={12} className="text-amber-300" />
+                            </div>
+                            <div className="text-[11px] text-blue-100/90">
+                                {aiOnline ? 'Tanong ka lang, English o Tagalog' : 'Busy ang AI — limited answers muna'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={handleResetChat}
+                            title="New chat"
+                            aria-label="New chat"
+                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition"
+                        >
+                            <RotateCcw size={14} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setOpen(false)}
+                            title="Close chat"
+                            aria-label="Close chat"
+                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition"
+                        >
+                            <X size={15} />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Messages */}
+                <div ref={scrollRef} className="flex-1 min-h-0 p-3.5 overflow-y-auto space-y-3 bg-slate-50 text-[13px] select-text">
+                    {messages.map((msg, idx) => (
+                        <div
+                            key={idx}
+                            className={`flex items-start gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                        >
+                            {msg.sender === 'ai' && <BantayAiFace size={28} />}
+                            <div
+                                className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 leading-relaxed break-words ${
+                                    msg.sender === 'user'
+                                        ? 'bg-[#0B1736] text-white font-medium rounded-tr-sm'
+                                        : 'bg-white text-slate-800 border border-slate-200 rounded-tl-sm'
+                                }`}
+                            >
+                                <RichText text={msg.text} />
+                            </div>
+                        </div>
+                    ))}
+
+                    {thinking && (
+                        <div className="flex items-start gap-2">
+                            <BantayAiFace size={28} />
+                            <div className="rounded-2xl rounded-tl-sm px-4 py-3 bg-white border border-slate-200 flex items-center gap-1">
+                                {[0, 150, 300].map((d) => (
+                                    <span
+                                        key={d}
+                                        className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce"
+                                        style={{ animationDelay: `${d}ms` }}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Quick prompts: one scrolling row */}
+                <div className="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto whitespace-nowrap shrink-0 [scrollbar-width:none]">
+                    {QUICK_PROMPTS.map((prompt) => (
+                        <button
+                            key={prompt}
+                            type="button"
+                            disabled={thinking}
+                            onClick={() => handleSend(prompt)}
+                            className="shrink-0 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200 transition disabled:opacity-50"
+                        >
+                            {prompt}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Input */}
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        handleSend();
+                    }}
+                    className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0"
+                >
+                    <input
+                        ref={inputRef}
+                        type="text"
+                        value={input}
+                        disabled={thinking}
+                        maxLength={500}
+                        onChange={(e) => setInput(e.target.value)}
+                        placeholder="Mag-hi o magtanong ng kahit ano..."
+                        className="flex-1 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-[13px] outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 transition"
+                    />
+                    <button
+                        type="submit"
+                        disabled={thinking || !input.trim()}
+                        className="p-2.5 rounded-xl bg-[#0B1736] hover:bg-blue-900 disabled:opacity-50 text-white transition"
+                        aria-label="Send message"
+                    >
+                        <Send size={15} />
+                    </button>
+                </form>
+            </div>
         </div>
     );
 }

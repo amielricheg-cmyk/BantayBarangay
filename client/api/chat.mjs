@@ -110,7 +110,7 @@ export default async function handler(req, res) {
         data = json;
         break;
       }
-      lastError = `${model}: ${json?.error?.message || r.status}`;
+      lastError = `${model} (${r.status}): ${json?.error?.message || 'error'}`;
       console.error('Gemini error:', lastError);
       // model missing / quota hit -> try the next model; other errors (bad key etc.) stop here
       if (![404, 429, 503].includes(r.status)) break;
