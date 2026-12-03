@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiService } from './services/api';
+import { loadDirectoryOfficials } from './utils/officialsStore';
 import Navbar from './components/Navbar';
 import LegalModal from './components/LegalModal';
 import DocumentRequestModal from './components/DocumentRequestModal';
@@ -54,6 +55,7 @@ export default function App() {
     const [comments, setComments] = useState(() =>
         readCache('bb_cache_comments', [])
     );
+    const [officials, setOfficials] = useState(loadDirectoryOfficials);
     const [authLogs, setAuthLogs] = useState([]);
     const [systemLogs, setSystemLogs] = useState([]);
 
@@ -63,6 +65,10 @@ export default function App() {
     useEffect(() => {
         localStorage.setItem('bb_doc_requests', JSON.stringify(docRequests));
     }, [docRequests]);
+
+    useEffect(() => {
+        setOfficials(loadDirectoryOfficials());
+    }, [view, adminUser]);
 
     const loadAllData = useCallback(async () => {
         if (retryTimerRef.current) {
@@ -226,6 +232,7 @@ export default function App() {
                 <AdminLoginPage
                     onLoginSuccess={(admin) => {
                         setAdminUser(admin);
+                        setOfficials(loadDirectoryOfficials());
                         loadAllData();
                         setView('dashboard');
                     }}
@@ -256,7 +263,12 @@ export default function App() {
             )}
 
             {view === 'hotlines' && <HotlinesPage onBack={() => setView('dashboard')} />}
-            {view === 'officials' && <OfficialsPage onBack={() => setView('dashboard')} />}
+            {view === 'officials' && (
+                <OfficialsPage
+                    onBack={() => setView('dashboard')}
+                    isAdmin={Boolean(adminUser)}
+                />
+            )}
             {view === 'about' && (
                 <BarangayInfoPage
                     onBack={() => setView('landing')}
@@ -275,7 +287,18 @@ export default function App() {
                 onMarkPickedUp={handleMarkDocPickedUp}
             />
 
-            <BarangayChatbot summary={summary} projects={projects} />
+            <BarangayChatbot
+                summary={summary}
+                projects={projects}
+                sectorBreakdown={sectorBreakdown}
+                comments={comments}
+                docRequests={docRequests}
+                officials={officials.map((o) => ({
+                    name: o.name,
+                    position: o.position,
+                    focus: o.committee
+                }))}
+            />
 
             <LegalModal type={legalType} onClose={() => setLegalType(null)} />
         </div>
