@@ -10,6 +10,17 @@ import {
     getHierarchyRank
 } from '../utils/officialsStore';
 
+const FALLBACK_CAPTAIN = {
+    id: 'off-1',
+    name: 'Hon. Juan Dela Cruz',
+    position: 'Punong Barangay',
+    committee: 'Overall Governance & Finance',
+    photo: '',
+    birthday: 'May 14, 1978',
+    contact: '0917-555-0101',
+    email: 'kapitan.juandelacruz@gmail.com'
+};
+
 function formatBirthday(bday) {
     if (!bday) return 'Not specified';
     const parsed = new Date(bday);
@@ -19,6 +30,13 @@ function formatBirthday(bday) {
         day: 'numeric',
         year: 'numeric'
     });
+}
+
+function upsertInList(list, item) {
+    const exists = list.some((o) => o.id === item.id);
+    return exists
+        ? list.map((o) => (o.id === item.id ? item : o))
+        : [item, ...list];
 }
 
 export default function OfficialsPage({ onBack, isAdmin = false }) {
@@ -34,7 +52,6 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
         photo: ''
     });
 
-    // Check login status even if prop wasn't passed from App.jsx
     const canEdit = isAdmin || Boolean(localStorage.getItem('bb_admin_token'));
 
     useEffect(() => {
@@ -47,9 +64,12 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
         if (!file) return;
         try {
             const compressed = await compressImage(file, 500, 0.8);
-            const updated = officials.map((o) =>
-                o.id === officialId ? { ...o, photo: compressed } : o
-            );
+            const target =
+                officials.find((o) => o.id === officialId) || {
+                    ...FALLBACK_CAPTAIN,
+                    id: officialId
+                };
+            const updated = upsertInList(officials, { ...target, photo: compressed });
             setOfficials(saveDirectoryOfficials(updated));
         } catch {
             alert('Hindi ma-process ang photo.');
@@ -82,14 +102,18 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
 
     const handleSaveEdit = (e) => {
         e.preventDefault();
-        const updated = officials.map((o) =>
-            o.id === editingId ? { ...o, ...editForm } : o
-        );
+        const baseItem =
+            officials.find((o) => o.id === editingId) || {
+                ...FALLBACK_CAPTAIN,
+                id: editingId
+            };
+        const updated = upsertInList(officials, { ...baseItem, ...editForm });
         setOfficials(saveDirectoryOfficials(updated));
         setEditingId(null);
     };
 
-    const captainList = officials.filter((o) => getHierarchyRank(o.position) === 1);
+    const rawCaptains = officials.filter((o) => getHierarchyRank(o.position) === 1);
+    const captainList = rawCaptains.length > 0 ? rawCaptains : [FALLBACK_CAPTAIN];
     const councilList = officials.filter((o) => {
         const r = getHierarchyRank(o.position);
         return r === 2 || r === 3;
@@ -108,7 +132,6 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                         : 'border-slate-200 border-t-[3px] border-t-emerald-600 p-5'
                 }`}
             >
-                {/* Watermark Logo inside Card */}
                 <img
                     src="/logo.png"
                     alt=""
@@ -213,7 +236,6 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                     </form>
                 ) : (
                     <div className="relative z-10 flex items-start gap-4">
-                        {/* Portrait Avatar + Quick Photo Replace */}
                         <div className="relative shrink-0 group">
                             <div
                                 className={`${
@@ -251,7 +273,6 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                             )}
                         </div>
 
-                        {/* Official Details */}
                         <div className="min-w-0 flex-1">
                             <div className="flex items-start justify-between gap-2">
                                 <div>
@@ -284,7 +305,6 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                                 )}
                             </div>
 
-                            {/* Birthday, Contact, Gmail */}
                             <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-1 text-xs text-slate-600">
                                 <div className="flex items-center gap-2">
                                     <Cake size={13} className="text-slate-400 shrink-0" />
@@ -327,7 +347,6 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
 
     return (
         <div className="relative min-h-[calc(100vh-4rem)] bg-slate-100 overflow-hidden">
-            {/* Full-Page Centered Barangay Maunlad Seal Watermark */}
             <div className="pointer-events-none select-none fixed inset-0 flex items-center justify-center z-0">
                 <img
                     src="/logo.png"
@@ -338,7 +357,6 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
             </div>
 
             <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-                {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <button
@@ -365,21 +383,17 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                     )}
                 </div>
 
-                {/* Tier 1: Punong Barangay (Captain at the top) */}
-                {captainList.length > 0 && (
-                    <div className="space-y-3">
-                        <div className="text-center">
-                            <span className="px-3 py-1 rounded-full bg-[#0B1736] text-white text-[10px] font-bold uppercase tracking-widest">
-                                Office of the Punong Barangay
-                            </span>
-                        </div>
-                        <div className="max-w-xl mx-auto">
-                            {captainList.map((cap) => renderOfficialCard(cap, true))}
-                        </div>
+                <div className="space-y-3">
+                    <div className="text-center">
+                        <span className="px-3 py-1 rounded-full bg-[#0B1736] text-white text-[10px] font-bold uppercase tracking-widest">
+                            Office of the Punong Barangay
+                        </span>
                     </div>
-                )}
+                    <div className="max-w-xl mx-auto">
+                        {captainList.map((cap) => renderOfficialCard(cap, true))}
+                    </div>
+                </div>
 
-                {/* Tier 2: Barangay Kagawads & SK Chairperson */}
                 {councilList.length > 0 && (
                     <div className="space-y-3">
                         <div className="flex items-center gap-3">
@@ -395,7 +409,6 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                     </div>
                 )}
 
-                {/* Tier 3: Barangay Secretary & Barangay Treasurer */}
                 {adminStaffList.length > 0 && (
                     <div className="space-y-3">
                         <div className="flex items-center gap-3">

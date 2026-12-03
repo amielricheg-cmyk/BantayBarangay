@@ -13,12 +13,11 @@ function buildLoginOptions() {
 }
 
 export default function AdminLoginPage({ onLoginSuccess, onBack }) {
-    const [mode, setMode] = useState('login'); // 'login' | 'register'
+    const [mode, setMode] = useState('login');
     const [officialsList, setOfficialsList] = useState(buildLoginOptions);
     const [selectedOfficial, setSelectedOfficial] = useState(() => buildLoginOptions()[0]);
     const [password, setPassword] = useState('');
 
-    // Register new official fields
     const [fullName, setFullName] = useState('');
     const [position, setPosition] = useState('Barangay Secretary');
     const [committee, setCommittee] = useState('');
@@ -91,7 +90,6 @@ export default function AdminLoginPage({ onLoginSuccess, onBack }) {
                 created_by: 'Council Authorization Desk'
             });
 
-            // Auto-add & sort in Barangay Maunlad Council Directory
             upsertDirectoryOfficial({
                 id: res?.official?.id || `off-${Date.now()}`,
                 name: fullName.trim(),
@@ -156,7 +154,6 @@ export default function AdminLoginPage({ onLoginSuccess, onBack }) {
                     </div>
                 </div>
 
-                {/* Mode Switcher */}
                 <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 mb-5 text-xs font-bold">
                     <button
                         type="button"
@@ -252,7 +249,6 @@ export default function AdminLoginPage({ onLoginSuccess, onBack }) {
                     </form>
                 ) : (
                     <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-                        {/* Profile Photo Upload */}
                         <div className="flex items-center gap-3.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
                             <img
                                 src={photo || '/logo.png'}
@@ -288,7 +284,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBack }) {
                                 type="text"
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
-                                placeholder="e.g. Hon. Rosa Mendoza or Risa Robredo"
+                                placeholder="e.g. Hon. Rosa Mendoza"
                                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#0B1736]"
                             />
                         </div>

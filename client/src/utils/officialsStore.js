@@ -75,12 +75,10 @@ export function sortOfficialsByHierarchy(list = []) {
 function mergeWithDefaults(savedList = []) {
     const map = new Map();
 
-    // Seed base defaults first
     for (const def of DEFAULT_DIRECTORY_OFFICIALS) {
         map.set(def.id, { ...def });
     }
 
-    // Apply saved/custom items (by id or normalized name)
     for (const item of savedList) {
         if (!item || !item.name) continue;
         const normName = String(item.name).trim().toLowerCase();

@@ -6,7 +6,6 @@ const { JWT_SECRET } = require('../middleware/authMiddleware');
 const DEMO_HASH = bcrypt.hashSync('admin123', 10);
 const customOfficialHashes = new Map();
 
-// Ensure officials_directory table exists in MySQL
 async function ensureOfficialsTable() {
     await db.query(`
         CREATE TABLE IF NOT EXISTS officials_directory (
