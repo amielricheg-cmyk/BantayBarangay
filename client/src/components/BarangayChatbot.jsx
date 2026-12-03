@@ -57,6 +57,41 @@ const DOCS = [
 
 const HALL_HOURS = 'Mon–Fri, 8:00 AM – 5:00 PM';
 
+const OFFICIALS = [
+    { name: 'Hon. Juan Dela Cruz', position: 'Punong Barangay', focus: 'Overall Governance & Finance' },
+    { name: 'Hon. Elena Reyes', position: 'Barangay Kagawad', focus: 'Peace, Order & Disaster Risk Reduction' },
+    { name: 'Hon. Pedro Penduko', position: 'Barangay Kagawad', focus: 'Infrastructure & Public Works' },
+    { name: 'Hon. Maria Santos', position: 'Barangay Kagawad', focus: 'Health, Sanitation & Social Services' },
+    { name: 'Hon. Carlos Lakandula', position: 'SK Chairperson', focus: 'Education, Sports & Youth Development' },
+    { name: 'Risa Robredo', position: 'Barangay Secretary', focus: '' }
+];
+
+const BARANGAY_PROFILE = {
+    jurisdiction: 'Pook 1 to Pook 5 (5 Puroks)',
+    estimated_population: '14,850 residents (~3,420 households)',
+    total_land_area: '42.6 hectares (urban residential & commercial)',
+    hall_location: 'Blk. 4 Mabini St., Barangay Maunlad',
+    history:
+        'Nagsimula ang Barangay Maunlad noong unang bahagi ng dekada 1970 bilang maliit na pamayanan ng mga manggagawa, guro, at maliliit na negosyante. Dahil sa mabilis na paglago ng mga pamilya at aktibong kultura ng bayanihan sa pagtatayo ng mga kalsada, patubig, at paaralan, kinilala itong huwarang barangay noong 1974. Pinili ng mga unang naninirahan ang pangalang "Maunlad" bilang paalala na ang bawat pamilya ay dapat sabay na umunlad sa edukasyon, malinis na kapaligiran, at tapat na pamamahala ng pondo ng bayan.',
+    vision:
+        'Isang ligtas, luntian, at maunlad na pamayanan kung saan ang bawat mamamayan ay may tiwala sa pamahalaan dahil sa tapat, bukas, at makataong serbisyo publiko.',
+    mission:
+        'Ipamalagi ang 100% Full Disclosure Policy sa bawat piso ng badyet, pabilisin ang serbisyong pangkalusugan at pangkabuhayan, at hikayatin ang aktibong pakikilahok ng mga residente sa pagpaplano ng barangay.',
+    milestones: [
+        '1974: Founding of Barangay Maunlad (independent barangay unit)',
+        '1998: Construction of Multi-Purpose Hall & Health Center (maternal care, immunization, assembly facilities for Pook 1-5)',
+        '2016: Disaster Risk & Flood Mitigation Program (24/7 Barangay Emergency Response Desk, covered court as evacuation hub)',
+        '2026: Launch of Bantay-Barangay Digital Transparency Portal (real-time public ledger, immutable audit logs, self-service document pickup under RA 7160)'
+    ],
+    community_facilities: [
+        'Barangay Maunlad Main Hall & Session Room',
+        'Barangay Health Center & Lying-In Clinic',
+        'Typhoon & Flood Evacuation Center (Covered Court)',
+        'Daycare & Youth Digital Literacy Center',
+        'Materials Recovery Facility (MRF) & Barangay Outpost'
+    ]
+};
+
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
@@ -336,9 +371,8 @@ export default function BarangayChatbot({
         puroks: 'Pook 1 to Pook 5',
         hall_hours: HALL_HOURS,
         developer: 'Amiel Riche Laurio Guteza (BSIT-3A, TUP-Manila)',
-        officials: officials.length
-            ? officials
-            : [{ name: 'Hon. Juan Dela Cruz', position: 'Punong Barangay' }],
+        officials: officials.length ? officials : OFFICIALS,
+        barangay_profile: BARANGAY_PROFILE,
         fiscal_2026: {
             total_allocated: allocated,
             total_spent: spent,
@@ -387,7 +421,15 @@ export default function BarangayChatbot({
                 body: JSON.stringify({ messages: payload, context: buildContext() }),
                 signal: controller.signal
             });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) {
+                let detail = '';
+                try {
+                    detail = (await res.json())?.error || '';
+                } catch {
+                    /* ignore */
+                }
+                throw new Error(`HTTP ${res.status} ${detail}`.trim());
+            }
             const data = await res.json();
             if (!data?.reply) throw new Error('Empty reply');
             return data.reply;
@@ -409,6 +451,26 @@ export default function BarangayChatbot({
 
         const mathAns = tryEvaluateMath(rawQuestion);
         if (mathAns) return mathAns;
+
+        if (hasAny(q, ['kapitan', 'punong', 'official', 'opisyal', 'kagawad', 'council', 'namumuno', 'secretary', 'sekretarya', 'sk chair'])) {
+            return `🏛️ **Barangay Council:**\n${OFFICIALS.map((o) => `• **${o.name}** — ${o.position}${o.focus ? ` (${o.focus})` : ''}`).join('\n')}`;
+        }
+
+        if (
+            hasAny(q, ['history', 'kasaysayan', 'profile', 'vision', 'mission', 'populasyon', 'population', 'saan matatagpuan', 'location', 'hectare', 'facilities', 'itinatag', 'founded', 'pinagmulan']) &&
+            !hasAny(q, ['proyekto', 'project', 'clearance', 'residency', 'indigency', 'cedula'])
+        ) {
+            const P = BARANGAY_PROFILE;
+            return `🏛️ **Barangay Maunlad:**\n• **Nasasakupan:** ${P.jurisdiction}\n• **Populasyon:** ${P.estimated_population}\n• **Sukat:** ${P.total_land_area}\n• **Barangay Hall:** ${P.hall_location}\n• **Itinatag:** 1974\n• **Vision:** ${P.vision}`;
+        }
+
+        if (hasAny(q, ['hotline', 'emergency', 'sunog', 'pulis', 'ambulansya'])) {
+            return '📞 Buksan ang **Hotlines** tab sa navigation bar para sa emergency at quick response numbers.';
+        }
+
+        if (hasAny(q, ['developer', 'gumawa', 'creator', 'programmer'])) {
+            return '💻 Ang **Bantay-Barangay Transparency Portal** ay binuo ni **Amiel Riche Laurio Guteza** (BSIT-3A, TUP-Manila).';
+        }
 
         const doc = DOCS.find((d) => hasAny(q, d.keys));
         if (doc) return docReply(doc);
@@ -437,7 +499,7 @@ export default function BarangayChatbot({
             return `📞 Bukas ang **Barangay Hall** ${HALL_HOURS}.`;
         }
 
-        const wiki = await searchGeneralKnowledge(rawQuestion);
+        const wiki = hasAny(q, ['barangay', 'brgy', 'maunlad']) ? null : await searchGeneralKnowledge(rawQuestion);
         if (wiki) return wiki;
 
         return `🤔 Pasensya na, hindi ko ma-abot ang AI service ngayon. Subukan mong itanong ang tungkol sa **pondo, proyekto, dokumento, o 2027 plan**.`;

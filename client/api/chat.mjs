@@ -2,7 +2,7 @@
 // Location: <project>/client/api/chat.mjs
 // Env vars (Vercel -> Settings -> Environment Variables):
 //   GEMINI_API_KEY    (required)  get a free key at https://aistudio.google.com/apikey
-//   GEMINI_MODEL      (optional)  default: gemini-2.5-flash
+//   GEMINI_MODEL      (optional)  force a specific model name (tried first)
 //   ENABLE_WEB_SEARCH (optional)  "true" = Google Search grounding for current info
 
 const MAX_MESSAGES = 12;
@@ -67,7 +67,8 @@ export default async function handler(req, res) {
     /* ignore */
   }
 
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  // Gemini 2.5 models are being retired, so try newer ones (first that works wins)
+  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
 
   const body = {
     systemInstruction: {
@@ -85,20 +86,30 @@ export default async function handler(req, res) {
   }
 
   try {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(body)
-      }
-    );
+    let data = null;
+    let lastError = 'AI request failed';
 
-    const data = await r.json();
-    if (!r.ok) {
-      console.error('Gemini error:', JSON.stringify(data));
-      return res.status(502).json({ error: data?.error?.message || 'AI request failed' });
+    for (const model of models) {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify(body)
+        }
+      );
+      const json = await r.json();
+      if (r.ok) {
+        data = json;
+        break;
+      }
+      lastError = `${model}: ${json?.error?.message || r.status}`;
+      console.error('Gemini error:', lastError);
+      // model missing / quota hit -> try the next model; other errors (bad key etc.) stop here
+      if (![404, 429, 503].includes(r.status)) break;
     }
+
+    if (!data) return res.status(502).json({ error: lastError });
 
     const reply = (data?.candidates?.[0]?.content?.parts || [])
       .map((p) => p.text || '')
