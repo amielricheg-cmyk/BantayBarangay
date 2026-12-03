@@ -65,7 +65,6 @@ export function getHierarchyRank(position = '') {
 }
 
 export function sortOfficialsByHierarchy(list = []) {
-    // Unlimited entries per tier; preserves insertion order within the same rank
     return [...list].sort((a, b) => {
         const rankDiff = getHierarchyRank(a.position) - getHierarchyRank(b.position);
         if (rankDiff !== 0) return rankDiff;
@@ -77,35 +76,47 @@ function mergeWithDefaults(savedList = []) {
     const items = [];
     let orderCounter = 0;
 
-    // Seed defaults with initial order
+    // 1. Always keep all default officials first
     for (const def of DEFAULT_DIRECTORY_OFFICIALS) {
         items.push({ ...def, _order: orderCounter++ });
     }
 
-    // Merge all saved/custom items without capping count
+    // 2. Merge saved/custom items safely without overwriting defaults that have a different name
     for (const rawItem of savedList) {
         if (!rawItem || !rawItem.name) continue;
         const normName = String(rawItem.name).trim().toLowerCase();
 
-        const existingIndex = items.findIndex(
-            (existing) =>
-                (rawItem.id && existing.id === rawItem.id) ||
-                existing.name.trim().toLowerCase() === normName
+        // Match by exact name first
+        let existingIndex = items.findIndex(
+            (existing) => existing.name.trim().toLowerCase() === normName
         );
+
+        // Only match by ID if it's NOT a default slot taken by a different person
+        if (existingIndex < 0 && rawItem.id) {
+            const byIdIndex = items.findIndex((existing) => existing.id === rawItem.id);
+            if (byIdIndex >= 0 && !String(rawItem.id).startsWith('off-')) {
+                existingIndex = byIdIndex;
+            }
+        }
 
         if (existingIndex >= 0) {
             const prev = items[existingIndex];
             items[existingIndex] = {
                 ...prev,
                 ...rawItem,
-                id: prev.id || rawItem.id,
+                id: prev.id,
                 photo: rawItem.photo || prev.photo || '',
                 _order: prev._order
             };
         } else {
+            const safeId =
+                rawItem.id && !items.some((x) => x.id === rawItem.id)
+                    ? rawItem.id
+                    : `off-custom-${Date.now()}-${orderCounter}`;
+
             items.push({
                 ...rawItem,
-                id: rawItem.id || `off-${Date.now()}-${orderCounter}`,
+                id: safeId,
                 _order: rawItem._order ?? orderCounter++
             });
         }
@@ -123,7 +134,9 @@ export function loadDirectoryOfficials() {
             return initial;
         }
         const parsed = JSON.parse(raw);
-        return mergeWithDefaults(Array.isArray(parsed) ? parsed : []);
+        const repaired = mergeWithDefaults(Array.isArray(parsed) ? parsed : []);
+        localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(repaired));
+        return repaired;
     } catch {
         return mergeWithDefaults([]);
     }
@@ -143,14 +156,14 @@ export function saveDirectoryOfficials(list) {
 export function upsertDirectoryOfficial(newOfficial) {
     const current = loadDirectoryOfficials();
     const normName = String(newOfficial.name || '').trim().toLowerCase();
+
+    // Match only by exact name so new officials never overwrite existing ones
     const idx = current.findIndex(
-        (o) =>
-            (newOfficial.id && o.id === newOfficial.id) ||
-            o.name.trim().toLowerCase() === normName
+        (o) => o.name.trim().toLowerCase() === normName
     );
 
     const record = {
-        id: idx >= 0 ? current[idx].id : newOfficial.id || `off-${Date.now()}`,
+        id: idx >= 0 ? current[idx].id : `off-custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         name: String(newOfficial.name || '').trim(),
         position: String(newOfficial.position || 'Barangay Official').trim(),
         committee: String(newOfficial.committee || '').trim(),
