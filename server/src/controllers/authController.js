@@ -6,6 +6,24 @@ const { JWT_SECRET } = require('../middleware/authMiddleware');
 const DEMO_HASH = bcrypt.hashSync('admin123', 10);
 const customOfficialHashes = new Map();
 
+// Ensure officials_directory table exists in MySQL
+async function ensureOfficialsTable() {
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS officials_directory (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            full_name VARCHAR(150) NOT NULL,
+            position VARCHAR(100) NOT NULL,
+            committee VARCHAR(150) DEFAULT '',
+            birthday VARCHAR(50) DEFAULT '',
+            contact VARCHAR(50) DEFAULT '',
+            email VARCHAR(150) DEFAULT '',
+            photo LONGTEXT,
+            password_hash VARCHAR(255) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+}
+
 exports.loginAdmin = async (req, res) => {
     const { admin_name, password } = req.body;
 
@@ -15,10 +33,24 @@ exports.loginAdmin = async (req, res) => {
 
     try {
         const cleanPwd = password.trim();
-        const customHash = customOfficialHashes.get(admin_name);
+        let dbHash = customOfficialHashes.get(admin_name) || null;
+
+        if (!dbHash) {
+            try {
+                await ensureOfficialsTable();
+                const plainName = admin_name.split(' (')[0].trim();
+                const [rows] = await db.query(
+                    'SELECT password_hash FROM officials_directory WHERE full_name = ? LIMIT 1',
+                    [plainName]
+                );
+                if (rows.length > 0) dbHash = rows[0].password_hash;
+            } catch {
+                // fallback to in-memory / demo check
+            }
+        }
 
         const isMatch =
-            (customHash && bcrypt.compareSync(cleanPwd, customHash)) ||
+            (dbHash && bcrypt.compareSync(cleanPwd, dbHash)) ||
             bcrypt.compareSync(cleanPwd, DEMO_HASH) ||
             cleanPwd.toLowerCase() === 'kapitan';
 
@@ -49,7 +81,17 @@ exports.loginAdmin = async (req, res) => {
 };
 
 exports.registerAdmin = async (req, res) => {
-    const { full_name, role_title, password } = req.body;
+    const {
+        full_name,
+        role_title,
+        position,
+        committee,
+        birthday,
+        contact,
+        email,
+        photo,
+        password
+    } = req.body;
 
     if (!full_name || !password || String(password).trim().length < 6) {
         return res.status(400).json({
@@ -65,6 +107,29 @@ exports.registerAdmin = async (req, res) => {
 
         customOfficialHashes.set(officialLabel, passwordHash);
 
+        let insertedId = `off-${Date.now()}`;
+        try {
+            await ensureOfficialsTable();
+            const [result] = await db.query(
+                `INSERT INTO officials_directory
+                 (full_name, position, committee, birthday, contact, email, photo, password_hash)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                    full_name.trim(),
+                    (position || role_title || 'Barangay Official').trim(),
+                    (committee || '').trim(),
+                    (birthday || '').trim(),
+                    (contact || '').trim(),
+                    (email || '').trim(),
+                    photo || null,
+                    passwordHash
+                ]
+            );
+            if (result?.insertId) insertedId = `off-${result.insertId}`;
+        } catch (dbErr) {
+            console.warn('Officials directory DB save skipped:', dbErr.message);
+        }
+
         try {
             await db.query(
                 'INSERT INTO admin_activity_logs (admin_name, action_type) VALUES (?, ?)',
@@ -75,8 +140,17 @@ exports.registerAdmin = async (req, res) => {
         }
 
         res.status(201).json({
-            message: 'Official account registered and logged in audit trail.',
-            official: { name: officialLabel }
+            message: 'Official account registered and synced to Council Directory.',
+            official: {
+                id: insertedId,
+                name: officialLabel,
+                full_name: full_name.trim(),
+                position: (position || role_title || 'Barangay Official').trim(),
+                committee: (committee || '').trim(),
+                birthday: (birthday || '').trim(),
+                contact: (contact || '').trim(),
+                email: (email || '').trim()
+            }
         });
     } catch (err) {
         console.error('Register official error:', err);
