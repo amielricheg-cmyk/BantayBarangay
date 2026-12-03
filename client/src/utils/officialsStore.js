@@ -72,32 +72,64 @@ export function sortOfficialsByHierarchy(list = []) {
     });
 }
 
+function mergeWithDefaults(savedList = []) {
+    const map = new Map();
+
+    // Seed base defaults first
+    for (const def of DEFAULT_DIRECTORY_OFFICIALS) {
+        map.set(def.id, { ...def });
+    }
+
+    // Apply saved/custom items (by id or normalized name)
+    for (const item of savedList) {
+        if (!item || !item.name) continue;
+        const normName = String(item.name).trim().toLowerCase();
+        const existingKey = Array.from(map.keys()).find((k) => {
+            const existing = map.get(k);
+            return existing.id === item.id || existing.name.trim().toLowerCase() === normName;
+        });
+
+        if (existingKey) {
+            const prev = map.get(existingKey);
+            map.set(existingKey, {
+                ...prev,
+                ...item,
+                id: prev.id || item.id,
+                photo: item.photo || prev.photo || ''
+            });
+        } else {
+            const id = item.id || `off-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            map.set(id, { ...item, id });
+        }
+    }
+
+    return sortOfficialsByHierarchy(Array.from(map.values()));
+}
+
 export function loadDirectoryOfficials() {
     try {
         const raw = localStorage.getItem(OFFICIALS_DIRECTORY_KEY);
         if (!raw) {
-            localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(DEFAULT_DIRECTORY_OFFICIALS));
-            return sortOfficialsByHierarchy(DEFAULT_DIRECTORY_OFFICIALS);
+            const initial = sortOfficialsByHierarchy(DEFAULT_DIRECTORY_OFFICIALS);
+            localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(initial));
+            return initial;
         }
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-            return sortOfficialsByHierarchy(parsed);
-        }
+        return mergeWithDefaults(Array.isArray(parsed) ? parsed : []);
     } catch {
-        // fallback
+        return sortOfficialsByHierarchy(DEFAULT_DIRECTORY_OFFICIALS);
     }
-    return sortOfficialsByHierarchy(DEFAULT_DIRECTORY_OFFICIALS);
 }
 
 export function saveDirectoryOfficials(list) {
-    const sorted = sortOfficialsByHierarchy(list);
-    localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(sorted));
+    const merged = mergeWithDefaults(list);
+    localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(merged));
 
-    const loginLabels = sorted.map((o) =>
+    const loginLabels = merged.map((o) =>
         o.committee ? `${o.name} (${o.position} - ${o.committee})` : `${o.name} (${o.position})`
     );
     localStorage.setItem(CUSTOM_OFFICIALS_KEY, JSON.stringify(loginLabels));
-    return sorted;
+    return merged;
 }
 
 export function upsertDirectoryOfficial(newOfficial) {
@@ -110,18 +142,18 @@ export function upsertDirectoryOfficial(newOfficial) {
     );
 
     const record = {
-        id: newOfficial.id || `off-${Date.now()}`,
+        id: idx >= 0 ? current[idx].id : newOfficial.id || `off-${Date.now()}`,
         name: String(newOfficial.name || '').trim(),
         position: String(newOfficial.position || 'Barangay Official').trim(),
         committee: String(newOfficial.committee || '').trim(),
-        photo: newOfficial.photo || '',
+        photo: newOfficial.photo || (idx >= 0 ? current[idx].photo : '') || '',
         birthday: String(newOfficial.birthday || '').trim(),
         contact: String(newOfficial.contact || '').trim(),
         email: String(newOfficial.email || '').trim()
     };
 
     if (idx >= 0) {
-        current[idx] = { ...current[idx], ...record, photo: record.photo || current[idx].photo };
+        current[idx] = { ...current[idx], ...record };
     } else {
         current.push(record);
     }
