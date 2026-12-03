@@ -128,7 +128,7 @@ function mergeWithDefaults(savedList = []) {
         } else {
             items.push({
                 ...rawItem,
-                id: `off-custom-${orderCounter}-${normName.replace(/\s+/g, '-')}`,
+                id: rawItem.id || `off-custom-${orderCounter}-${normName.replace(/\s+/g, '-')}`,
                 _order: rawItem._order ?? orderCounter++
             });
         }
@@ -137,32 +137,41 @@ function mergeWithDefaults(savedList = []) {
     return sortOfficialsByHierarchy(items);
 }
 
+function syncLoginLabels(list) {
+    const loginLabels = list.map((o) =>
+        o.committee ? `${o.name} (${o.position} - ${o.committee})` : `${o.name} (${o.position})`
+    );
+    localStorage.setItem(CUSTOM_OFFICIALS_KEY, JSON.stringify(loginLabels));
+}
+
 export function loadDirectoryOfficials() {
     try {
         const raw = localStorage.getItem(OFFICIALS_DIRECTORY_KEY);
         if (!raw) {
             const initial = mergeWithDefaults([]);
             localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(initial));
+            syncLoginLabels(initial);
             return initial;
         }
         const parsed = JSON.parse(raw);
-        const merged = mergeWithDefaults(Array.isArray(parsed) ? parsed : []);
-        localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(merged));
-        return merged;
+        if (Array.isArray(parsed)) {
+            const sorted = sortOfficialsByHierarchy(parsed);
+            syncLoginLabels(sorted);
+            return sorted;
+        }
     } catch {
-        return mergeWithDefaults([]);
+        // fallback
     }
+    const fallback = mergeWithDefaults([]);
+    localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(fallback));
+    return fallback;
 }
 
 export function saveDirectoryOfficials(list) {
-    const merged = mergeWithDefaults(list);
-    localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(merged));
-
-    const loginLabels = merged.map((o) =>
-        o.committee ? `${o.name} (${o.position} - ${o.committee})` : `${o.name} (${o.position})`
-    );
-    localStorage.setItem(CUSTOM_OFFICIALS_KEY, JSON.stringify(loginLabels));
-    return merged;
+    const sorted = sortOfficialsByHierarchy(list);
+    localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(sorted));
+    syncLoginLabels(sorted);
+    return sorted;
 }
 
 export function upsertDirectoryOfficial(newOfficial) {
@@ -190,4 +199,10 @@ export function upsertDirectoryOfficial(newOfficial) {
         : [...current, record];
 
     return saveDirectoryOfficials(nextList);
+}
+
+export function deleteDirectoryOfficial(officialId) {
+    const current = loadDirectoryOfficials();
+    const filtered = current.filter((o) => o.id !== officialId);
+    return saveDirectoryOfficials(filtered);
 }

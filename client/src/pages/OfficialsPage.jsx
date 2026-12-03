@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
     ArrowLeft, Camera, Mail, Phone, Cake,
-    Edit3, Check, X, Users, ShieldCheck
+    Edit3, Trash2, Check, X, Users, ShieldCheck
 } from 'lucide-react';
 import { compressImage } from '../services/api';
 import {
     loadDirectoryOfficials,
     saveDirectoryOfficials,
+    deleteDirectoryOfficial,
     getHierarchyRank
 } from '../utils/officialsStore';
 
@@ -110,6 +111,13 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
         const updated = upsertInList(officials, { ...baseItem, ...editForm });
         setOfficials(saveDirectoryOfficials(updated));
         setEditingId(null);
+    };
+
+    const handleDeleteOfficial = (off) => {
+        const ok = window.confirm(`Tanggalin si ${off.name} (${off.position}) sa Council Directory?`);
+        if (!ok) return;
+        if (editingId === off.id) setEditingId(null);
+        setOfficials(deleteDirectoryOfficial(off.id));
     };
 
     const rawCaptains = officials.filter((o) => getHierarchyRank(o.position) === 1);
@@ -294,14 +302,24 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                                 </div>
 
                                 {canEdit && (
-                                    <button
-                                        type="button"
-                                        onClick={() => startEditing(off)}
-                                        title="Edit details & photo"
-                                        className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0B1736] transition shrink-0"
-                                    >
-                                        <Edit3 size={13} />
-                                    </button>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => startEditing(off)}
+                                            title="Edit details & photo"
+                                            className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0B1736] transition"
+                                        >
+                                            <Edit3 size={13} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeleteOfficial(off)}
+                                            title="Delete official"
+                                            className="p-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 hover:text-rose-700 transition"
+                                        >
+                                            <Trash2 size={13} />
+                                        </button>
+                                    </div>
                                 )}
                             </div>
 
