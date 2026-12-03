@@ -43,6 +43,16 @@ export const DEFAULT_DIRECTORY_OFFICIALS = [
         email: 'kagawad.mariasantos@gmail.com'
     },
     {
+        id: 'off-6',
+        name: 'Jorelle Luna',
+        position: 'Barangay Kagawad',
+        committee: 'Environmental Management',
+        photo: '',
+        birthday: 'December 20, 1978',
+        contact: '09129873453',
+        email: 'kagawad.jorelleluna@gmail.com'
+    },
+    {
         id: 'off-5',
         name: 'Hon. Carlos Lakandula',
         position: 'SK Chairperson',
@@ -51,6 +61,16 @@ export const DEFAULT_DIRECTORY_OFFICIALS = [
         birthday: 'July 4, 2002',
         contact: '0917-555-0105',
         email: 'sk.carloslakandula@gmail.com'
+    },
+    {
+        id: 'off-7',
+        name: 'May Corto',
+        position: 'Barangay Secretary',
+        committee: 'Records & Secretariat',
+        photo: '',
+        birthday: 'July 10, 1980',
+        contact: '09171234567',
+        email: 'secretary.may@gmail.com'
     }
 ];
 
@@ -76,28 +96,19 @@ function mergeWithDefaults(savedList = []) {
     const items = [];
     let orderCounter = 0;
 
-    // 1. Always keep all default officials first
+    // 1. Seed all base officials first
     for (const def of DEFAULT_DIRECTORY_OFFICIALS) {
         items.push({ ...def, _order: orderCounter++ });
     }
 
-    // 2. Merge saved/custom items safely without overwriting defaults that have a different name
+    // 2. Append or update any custom/saved officials without ever dropping existing ones
     for (const rawItem of savedList) {
         if (!rawItem || !rawItem.name) continue;
         const normName = String(rawItem.name).trim().toLowerCase();
 
-        // Match by exact name first
-        let existingIndex = items.findIndex(
+        const existingIndex = items.findIndex(
             (existing) => existing.name.trim().toLowerCase() === normName
         );
-
-        // Only match by ID if it's NOT a default slot taken by a different person
-        if (existingIndex < 0 && rawItem.id) {
-            const byIdIndex = items.findIndex((existing) => existing.id === rawItem.id);
-            if (byIdIndex >= 0 && !String(rawItem.id).startsWith('off-')) {
-                existingIndex = byIdIndex;
-            }
-        }
 
         if (existingIndex >= 0) {
             const prev = items[existingIndex];
@@ -109,14 +120,9 @@ function mergeWithDefaults(savedList = []) {
                 _order: prev._order
             };
         } else {
-            const safeId =
-                rawItem.id && !items.some((x) => x.id === rawItem.id)
-                    ? rawItem.id
-                    : `off-custom-${Date.now()}-${orderCounter}`;
-
             items.push({
                 ...rawItem,
-                id: safeId,
+                id: `off-custom-${orderCounter}-${normName.replace(/\s+/g, '-')}`,
                 _order: rawItem._order ?? orderCounter++
             });
         }
@@ -134,9 +140,9 @@ export function loadDirectoryOfficials() {
             return initial;
         }
         const parsed = JSON.parse(raw);
-        const repaired = mergeWithDefaults(Array.isArray(parsed) ? parsed : []);
-        localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(repaired));
-        return repaired;
+        const merged = mergeWithDefaults(Array.isArray(parsed) ? parsed : []);
+        localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(merged));
+        return merged;
     } catch {
         return mergeWithDefaults([]);
     }
@@ -157,13 +163,12 @@ export function upsertDirectoryOfficial(newOfficial) {
     const current = loadDirectoryOfficials();
     const normName = String(newOfficial.name || '').trim().toLowerCase();
 
-    // Match only by exact name so new officials never overwrite existing ones
     const idx = current.findIndex(
         (o) => o.name.trim().toLowerCase() === normName
     );
 
     const record = {
-        id: idx >= 0 ? current[idx].id : `off-custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        id: idx >= 0 ? current[idx].id : `off-custom-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
         name: String(newOfficial.name || '').trim(),
         position: String(newOfficial.position || 'Barangay Official').trim(),
         committee: String(newOfficial.committee || '').trim(),
@@ -174,11 +179,9 @@ export function upsertDirectoryOfficial(newOfficial) {
         _order: idx >= 0 ? current[idx]._order : current.length + 1
     };
 
-    if (idx >= 0) {
-        current[idx] = { ...current[idx], ...record };
-    } else {
-        current.push(record);
-    }
+    const nextList = idx >= 0
+        ? current.map((item, i) => (i === idx ? { ...item, ...record } : item))
+        : [...current, record];
 
-    return saveDirectoryOfficials(current);
+    return saveDirectoryOfficials(nextList);
 }
