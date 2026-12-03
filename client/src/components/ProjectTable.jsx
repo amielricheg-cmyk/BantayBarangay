@@ -40,14 +40,19 @@ export default function ProjectTable({ projects = [], isAdmin, onEdit }) {
 
     return (
         <>
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                {/* Ledger Metadata Strip */}
-                <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
-                        <Lock size={13} className="text-emerald-700 shrink-0" />
-                        Public Disbursement &amp; Project Ledger • Select any row to inspect full record
+            <div className="bg-white rounded-xl border border-slate-200 border-t-[3px] border-t-[#0B1736] shadow-2xs overflow-hidden">
+                {/* Civic Tinted Top Strip */}
+                <div className="px-5 py-3 bg-[#F4F7FB] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-2 font-semibold text-[#0B1736]">
+                        <span className="w-5 h-5 rounded-md bg-emerald-600/10 text-emerald-700 flex items-center justify-center shrink-0">
+                            <Lock size={12} />
+                        </span>
+                        Public Disbursement &amp; Project Ledger
+                        <span className="hidden sm:inline font-normal text-slate-500">
+                            • Select any row to inspect full record
+                        </span>
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+                    <span className="px-2.5 py-0.5 rounded-md bg-[#0B1736] text-white font-mono text-[11px] font-semibold tabular-nums">
                         {projects.length} {projects.length === 1 ? 'RECORD' : 'RECORDS'}
                     </span>
                 </div>
@@ -55,7 +60,7 @@ export default function ProjectTable({ projects = [], isAdmin, onEdit }) {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="border-b border-slate-200 bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <tr className="border-b border-slate-200 bg-[#0B1736]/[0.03] text-[11px] font-bold uppercase tracking-wider text-[#0B1736]/80">
                                 <th className="py-3 px-5">Project &amp; Output</th>
                                 <th className="py-3 px-4">Sector &amp; Committee Lead</th>
                                 <th className="py-3 px-4">Timeline</th>
@@ -84,7 +89,7 @@ export default function ProjectTable({ projects = [], isAdmin, onEdit }) {
                                         <tr
                                             key={proj.id}
                                             onClick={() => setSelectedProject(proj)}
-                                            className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
+                                            className="hover:bg-blue-50/40 cursor-pointer transition-colors group"
                                         >
                                             {/* Project Details & Thumbnail */}
                                             <td className="py-4 px-5 align-top">
@@ -155,7 +160,7 @@ export default function ProjectTable({ projects = [], isAdmin, onEdit }) {
                                                 </div>
                                                 <div className="text-xs text-slate-600 mt-0.5">
                                                     Spent: <span className="font-semibold text-slate-800">{formatPeso(proj.budget_spent)}</span>{' '}
-                                                    <span className="text-slate-400">({pct}%)</span>
+                                                    <span className="text-slate-400">({pct}% used)</span>
                                                 </div>
                                                 <div className="w-28 ml-auto h-1.5 rounded-full bg-slate-100 overflow-hidden mt-1.5">
                                                     <div
@@ -189,7 +194,7 @@ export default function ProjectTable({ projects = [], isAdmin, onEdit }) {
                                                     <button
                                                         type="button"
                                                         onClick={() => onEdit(proj)}
-                                                        className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs inline-flex items-center gap-1.5 transition"
+                                                        className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-300 text-[#0B1736] font-semibold text-xs inline-flex items-center gap-1.5 transition"
                                                         title="Edit project details or completion photo"
                                                     >
                                                         <Edit3 size={12} /> Edit
@@ -213,11 +218,11 @@ export default function ProjectTable({ projects = [], isAdmin, onEdit }) {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white rounded-xl max-w-2xl w-full overflow-hidden shadow-xl border border-slate-200"
+                        className="bg-white rounded-xl max-w-2xl w-full overflow-hidden shadow-xl border border-slate-200 border-t-[3px] border-t-[#0B1736]"
                     >
-                        <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
+                        <div className="px-6 py-4 bg-[#F4F7FB] border-b border-slate-200 flex items-start justify-between gap-4">
                             <div>
-                                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-800">
                                     Project Record #{selectedProject.id}
                                 </div>
                                 <h3 className="font-bold text-base sm:text-lg text-slate-900 leading-snug mt-0.5">
@@ -228,7 +233,7 @@ export default function ProjectTable({ projects = [], isAdmin, onEdit }) {
                                 type="button"
                                 onClick={() => setSelectedProject(null)}
                                 aria-label="Close modal"
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white transition"
                             >
                                 <X size={18} />
                             </button>
@@ -246,16 +251,16 @@ export default function ProjectTable({ projects = [], isAdmin, onEdit }) {
                             )}
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 tabular-nums">
-                                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
+                                <div className="p-4 rounded-lg bg-[#F4F7FB] border border-slate-200">
                                     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
                                         Allocated Budget
                                     </span>
-                                    <span className="text-xl font-bold text-slate-900 mt-1 block">
+                                    <span className="text-xl font-bold text-[#0B1736] mt-1 block">
                                         {formatPeso(selectedProject.budget_allocated)}
                                     </span>
                                 </div>
-                                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                                <div className="p-4 rounded-lg bg-emerald-50/60 border border-emerald-200/80">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 block">
                                         Disbursed / Spent
                                     </span>
                                     <span className="text-xl font-bold text-emerald-700 mt-1 block">

@@ -260,29 +260,29 @@ export default function FeedbackSection({
     const activeList = filterTab === 'resolved' ? resolvedList : unresolvedList;
 
     return (
-        <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            {/* Clean Civic Header — BetterGov style */}
-            <div className="px-6 pt-6 pb-0 border-b border-slate-200">
+        <section className="bg-white rounded-xl border border-slate-200 border-t-[3px] border-t-emerald-600 shadow-2xs overflow-hidden">
+            {/* Civic Tinted Header */}
+            <div className="px-6 pt-5 pb-0 bg-[#F4F7FB] border-b border-slate-200">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4">
                     <div>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                            Citizen Feedback & Public Docket • RA 7160
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
+                            Citizen Feedback &amp; Public Docket • RA 7160
                         </div>
-                        <h3 className="text-lg font-bold text-slate-900 mt-0.5 tracking-tight">
+                        <h3 className="text-lg font-bold text-[#0B1736] mt-0.5 tracking-tight">
                             {isAdmin
                                 ? 'Resident Concerns & Incident Reports'
                                 : 'Resident Feedback, Suggestions & Incident Reporting'}
                         </h3>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs text-slate-600 mt-1">
                             {isAdmin
                                 ? 'Issue official council responses and update ticket resolution status.'
                                 : 'Submit a community concern or suggestion. All reports and official actions are publicly logged.'}
                         </p>
                     </div>
 
-                    <div className="text-xs text-slate-500 tabular-nums shrink-0">
-                        <span className="font-semibold text-slate-900">{resolvedList.length}</span> of{' '}
-                        <span className="font-semibold text-slate-900">{enrichedComments.length}</span> resolved
+                    <div className="px-3 py-1 rounded-md bg-white border border-slate-200 text-xs text-slate-600 tabular-nums shrink-0">
+                        <span className="font-bold text-emerald-700">{resolvedList.length}</span> of{' '}
+                        <span className="font-bold text-slate-900">{enrichedComments.length}</span> resolved
                     </div>
                 </div>
 
@@ -293,12 +293,18 @@ export default function FeedbackSection({
                         onClick={() => setFilterTab('unresolved')}
                         className={`py-2.5 border-b-2 transition flex items-center gap-2 ${
                             filterTab === 'unresolved'
-                                ? 'border-slate-900 text-slate-900'
+                                ? 'border-[#0B1736] text-[#0B1736]'
                                 : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                     >
                         Open / Unresolved
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">
+                        <span
+                            className={`px-1.5 py-0.5 rounded font-mono text-[11px] ${
+                                filterTab === 'unresolved'
+                                    ? 'bg-[#0B1736] text-white'
+                                    : 'bg-slate-200/80 text-slate-700'
+                            }`}
+                        >
                             {unresolvedList.length}
                         </span>
                     </button>
@@ -308,12 +314,18 @@ export default function FeedbackSection({
                         onClick={() => setFilterTab('resolved')}
                         className={`py-2.5 border-b-2 transition flex items-center gap-2 ${
                             filterTab === 'resolved'
-                                ? 'border-slate-900 text-slate-900'
+                                ? 'border-emerald-600 text-emerald-800'
                                 : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                     >
                         Resolved
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">
+                        <span
+                            className={`px-1.5 py-0.5 rounded font-mono text-[11px] ${
+                                filterTab === 'resolved'
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-slate-200/80 text-slate-700'
+                            }`}
+                        >
                             {resolvedList.length}
                         </span>
                     </button>
