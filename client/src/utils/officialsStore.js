@@ -65,57 +65,67 @@ export function getHierarchyRank(position = '') {
 }
 
 export function sortOfficialsByHierarchy(list = []) {
+    // Unlimited entries per tier; preserves insertion order within the same rank
     return [...list].sort((a, b) => {
         const rankDiff = getHierarchyRank(a.position) - getHierarchyRank(b.position);
         if (rankDiff !== 0) return rankDiff;
-        return String(a.id || '').localeCompare(String(b.id || ''));
+        return (a._order ?? 999999) - (b._order ?? 999999);
     });
 }
 
 function mergeWithDefaults(savedList = []) {
-    const map = new Map();
+    const items = [];
+    let orderCounter = 0;
 
+    // Seed defaults with initial order
     for (const def of DEFAULT_DIRECTORY_OFFICIALS) {
-        map.set(def.id, { ...def });
+        items.push({ ...def, _order: orderCounter++ });
     }
 
-    for (const item of savedList) {
-        if (!item || !item.name) continue;
-        const normName = String(item.name).trim().toLowerCase();
-        const existingKey = Array.from(map.keys()).find((k) => {
-            const existing = map.get(k);
-            return existing.id === item.id || existing.name.trim().toLowerCase() === normName;
-        });
+    // Merge all saved/custom items without capping count
+    for (const rawItem of savedList) {
+        if (!rawItem || !rawItem.name) continue;
+        const normName = String(rawItem.name).trim().toLowerCase();
 
-        if (existingKey) {
-            const prev = map.get(existingKey);
-            map.set(existingKey, {
+        const existingIndex = items.findIndex(
+            (existing) =>
+                (rawItem.id && existing.id === rawItem.id) ||
+                existing.name.trim().toLowerCase() === normName
+        );
+
+        if (existingIndex >= 0) {
+            const prev = items[existingIndex];
+            items[existingIndex] = {
                 ...prev,
-                ...item,
-                id: prev.id || item.id,
-                photo: item.photo || prev.photo || ''
-            });
+                ...rawItem,
+                id: prev.id || rawItem.id,
+                photo: rawItem.photo || prev.photo || '',
+                _order: prev._order
+            };
         } else {
-            const id = item.id || `off-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-            map.set(id, { ...item, id });
+            items.push({
+                ...rawItem,
+                id: rawItem.id || `off-${Date.now()}-${orderCounter}`,
+                _order: rawItem._order ?? orderCounter++
+            });
         }
     }
 
-    return sortOfficialsByHierarchy(Array.from(map.values()));
+    return sortOfficialsByHierarchy(items);
 }
 
 export function loadDirectoryOfficials() {
     try {
         const raw = localStorage.getItem(OFFICIALS_DIRECTORY_KEY);
         if (!raw) {
-            const initial = sortOfficialsByHierarchy(DEFAULT_DIRECTORY_OFFICIALS);
+            const initial = mergeWithDefaults([]);
             localStorage.setItem(OFFICIALS_DIRECTORY_KEY, JSON.stringify(initial));
             return initial;
         }
         const parsed = JSON.parse(raw);
         return mergeWithDefaults(Array.isArray(parsed) ? parsed : []);
     } catch {
-        return sortOfficialsByHierarchy(DEFAULT_DIRECTORY_OFFICIALS);
+        return mergeWithDefaults([]);
     }
 }
 
@@ -147,7 +157,8 @@ export function upsertDirectoryOfficial(newOfficial) {
         photo: newOfficial.photo || (idx >= 0 ? current[idx].photo : '') || '',
         birthday: String(newOfficial.birthday || '').trim(),
         contact: String(newOfficial.contact || '').trim(),
-        email: String(newOfficial.email || '').trim()
+        email: String(newOfficial.email || '').trim(),
+        _order: idx >= 0 ? current[idx]._order : current.length + 1
     };
 
     if (idx >= 0) {
