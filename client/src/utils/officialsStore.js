@@ -74,6 +74,14 @@ export const DEFAULT_DIRECTORY_OFFICIALS = [
     }
 ];
 
+function normalizeOfficialName(name = '') {
+    return String(name)
+        .toLowerCase()
+        .replace(/\bhon\.?\s*/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 export function getHierarchyRank(position = '') {
     const p = position.toLowerCase();
     if (p.includes('punong') || p.includes('captain') || p.includes('kapitan')) return 1;
@@ -96,18 +104,16 @@ function mergeWithDefaults(savedList = []) {
     const items = [];
     let orderCounter = 0;
 
-    // 1. Seed all base officials first
     for (const def of DEFAULT_DIRECTORY_OFFICIALS) {
         items.push({ ...def, _order: orderCounter++ });
     }
 
-    // 2. Append or update any custom/saved officials without ever dropping existing ones
     for (const rawItem of savedList) {
         if (!rawItem || !rawItem.name) continue;
-        const normName = String(rawItem.name).trim().toLowerCase();
+        const normName = normalizeOfficialName(rawItem.name);
 
         const existingIndex = items.findIndex(
-            (existing) => existing.name.trim().toLowerCase() === normName
+            (existing) => normalizeOfficialName(existing.name) === normName
         );
 
         if (existingIndex >= 0) {
@@ -161,10 +167,10 @@ export function saveDirectoryOfficials(list) {
 
 export function upsertDirectoryOfficial(newOfficial) {
     const current = loadDirectoryOfficials();
-    const normName = String(newOfficial.name || '').trim().toLowerCase();
+    const normName = normalizeOfficialName(newOfficial.name);
 
     const idx = current.findIndex(
-        (o) => o.name.trim().toLowerCase() === normName
+        (o) => normalizeOfficialName(o.name) === normName
     );
 
     const record = {
