@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import {
-    MessageSquare, Send, Image as ImageIcon, Trash2,
-    CheckCircle2, RotateCcw, ShieldCheck, CornerDownRight,
-    Edit3, X, Clock, Sparkles, Paperclip
+    Send, Image as ImageIcon, Trash2, CheckCircle2,
+    RotateCcw, CornerDownRight, Edit3, X, Paperclip
 } from 'lucide-react';
 import { compressImage } from '../services/api';
 
@@ -50,15 +49,13 @@ export default function FeedbackSection({
     const [photoName, setPhotoName] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    // Filter tab: 'unresolved' | 'resolved'
     const [filterTab, setFilterTab] = useState('unresolved');
     const [localMetaMap, setLocalMetaMap] = useState(loadLocalMetaMap);
     const [updatingId, setUpdatingId] = useState(null);
 
-    // Admin Reply State
     const [replyingId, setReplyingId] = useState(null);
     const [replyText, setReplyText] = useState('');
-    const [replyAuthor, setReplyAuthor] = useState('Barangay Admin');
+    const [replyAuthor, setReplyAuthor] = useState('Barangay Secretary');
     const [resolveWithReply, setResolveWithReply] = useState(false);
 
     const saveMetaMap = (updatedMap) => {
@@ -134,7 +131,7 @@ export default function FeedbackSection({
         if (c?.admin_reply) {
             parsedData.adminReply = {
                 text: c.admin_reply,
-                author: c.replied_by || 'Barangay Admin',
+                author: c.replied_by || 'Barangay Secretary',
                 repliedAt: c.replied_at || null
             };
         }
@@ -204,7 +201,7 @@ export default function FeedbackSection({
         const existingReply = commentItem.parsed.adminReply;
         setReplyingId(commentItem.id);
         setReplyText(existingReply?.text || '');
-        setReplyAuthor(existingReply?.author || 'Barangay Admin');
+        setReplyAuthor(existingReply?.author || 'Barangay Secretary');
         setResolveWithReply(commentItem.parsed.resolved);
     };
 
@@ -213,21 +210,14 @@ export default function FeedbackSection({
         if (!replyText.trim()) return;
 
         setUpdatingId(commentItem.id);
-        const nowStr = new Date().toLocaleString('en-PH', {
+        const nowStr = new Date().toLocaleDateString('en-PH', {
             month: 'short',
             day: 'numeric',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit'
+            year: 'numeric'
         });
 
         const resolvedDate = resolveWithReply
-            ? commentItem.parsed.resolvedAt ||
-              new Date().toLocaleDateString('en-PH', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric'
-              })
+            ? commentItem.parsed.resolvedAt || nowStr
             : null;
 
         const nextEntry = {
@@ -235,7 +225,7 @@ export default function FeedbackSection({
             resolvedAt: resolvedDate,
             adminReply: {
                 text: replyText.trim(),
-                author: replyAuthor.trim() || 'Barangay Admin',
+                author: replyAuthor.trim() || 'Barangay Secretary',
                 repliedAt: nowStr
             }
         };
@@ -268,409 +258,355 @@ export default function FeedbackSection({
     const unresolvedList = enrichedComments.filter((c) => !c.parsed.resolved);
     const resolvedList = enrichedComments.filter((c) => c.parsed.resolved);
     const activeList = filterTab === 'resolved' ? resolvedList : unresolvedList;
-    const totalCount = enrichedComments.length;
-    const resolutionRate = totalCount > 0 ? Math.round((resolvedList.length / totalCount) * 100) : 100;
 
     return (
-        <section className="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
-            {/* Executive Navy Header — matches Public Ledger */}
-            <div className="px-6 py-5 bg-gradient-to-r from-[#0B1736] via-[#0F214D] to-[#0B1736] text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0 mt-0.5">
-                        <MessageSquare size={19} className="text-emerald-400" />
-                    </div>
+        <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            {/* Clean Civic Header — BetterGov style */}
+            <div className="px-6 pt-6 pb-0 border-b border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4">
                     <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-extrabold text-base sm:text-lg tracking-tight">
-                                {isAdmin
-                                    ? 'Resident Feedback & Incident Action Desk'
-                                    : 'Resident Feedback, Suggestions & Incident Reporting'}
-                            </h3>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
-                                {resolutionRate}% Resolution Rate
-                            </span>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            Citizen Feedback & Public Docket • RA 7160
                         </div>
-                        <p className="text-xs text-slate-300 mt-0.5">
+                        <h3 className="text-lg font-bold text-slate-900 mt-0.5 tracking-tight">
                             {isAdmin
-                                ? 'Mag-post ng opisyal na tugon at i-track ang bawat report hanggang ma-resolve.'
-                                : 'May nais bang i-report o isuhestiyon sa barangay? Direktang nakikita at sinasagot ito ng Barangay Council.'}
+                                ? 'Resident Concerns & Incident Reports'
+                                : 'Resident Feedback, Suggestions & Incident Reporting'}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1">
+                            {isAdmin
+                                ? 'Issue official council responses and update ticket resolution status.'
+                                : 'Submit a community concern or suggestion. All reports and official actions are publicly logged.'}
                         </p>
+                    </div>
+
+                    <div className="text-xs text-slate-500 tabular-nums shrink-0">
+                        <span className="font-semibold text-slate-900">{resolvedList.length}</span> of{' '}
+                        <span className="font-semibold text-slate-900">{enrichedComments.length}</span> resolved
                     </div>
                 </div>
 
-                {/* Segmented Pill Switcher */}
-                <div className="inline-flex items-center rounded-xl bg-white/10 p-1 border border-white/10 text-xs font-bold self-start lg:self-auto shrink-0">
+                {/* Underline Navigation Tabs */}
+                <div className="flex items-center gap-6 -mb-px text-xs font-semibold">
                     <button
                         type="button"
                         onClick={() => setFilterTab('unresolved')}
-                        className={`px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
+                        className={`py-2.5 border-b-2 transition flex items-center gap-2 ${
                             filterTab === 'unresolved'
-                                ? 'bg-white text-[#0B1736] shadow-xs'
-                                : 'text-slate-200 hover:text-white'
+                                ? 'border-slate-900 text-slate-900'
+                                : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                     >
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                        Unresolved ({unresolvedList.length})
+                        Open / Unresolved
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">
+                            {unresolvedList.length}
+                        </span>
                     </button>
+
                     <button
                         type="button"
                         onClick={() => setFilterTab('resolved')}
-                        className={`px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
+                        className={`py-2.5 border-b-2 transition flex items-center gap-2 ${
                             filterTab === 'resolved'
-                                ? 'bg-emerald-400 text-[#0B1736] shadow-xs'
-                                : 'text-slate-200 hover:text-white'
+                                ? 'border-slate-900 text-slate-900'
+                                : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                     >
-                        <CheckCircle2 size={13} />
-                        Resolved ({resolvedList.length})
+                        Resolved
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">
+                            {resolvedList.length}
+                        </span>
                     </button>
                 </div>
             </div>
 
-            <div className="p-6">
-                {/* Resident Submission Composer */}
-                {!isAdmin && (
-                    <form
-                        onSubmit={handleSubmit}
-                        className="mb-6 p-4 sm:p-5 rounded-2xl bg-slate-50/90 border border-slate-200/90 space-y-3"
-                    >
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <input
-                                type="text"
-                                value={residentName}
-                                onChange={(e) => setResidentName(e.target.value)}
-                                placeholder="Your Name (Optional — defaults to Anonymous Resident)"
-                                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/10 transition"
-                            />
-                            <label className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-white hover:border-blue-500 px-3.5 py-2 text-xs text-slate-600 cursor-pointer transition">
-                                <span className="flex items-center gap-2 truncate">
-                                    <Paperclip size={15} className="text-blue-700 shrink-0" />
-                                    <span className="truncate font-medium">
-                                        {photoName || 'Attach photo evidence (Optional)'}
-                                    </span>
+            {/* Resident Submission Form */}
+            {!isAdmin && (
+                <form
+                    onSubmit={handleSubmit}
+                    className="p-6 bg-slate-50/70 border-b border-slate-200 space-y-3"
+                >
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <input
+                            type="text"
+                            value={residentName}
+                            onChange={(e) => setResidentName(e.target.value)}
+                            placeholder="Full Name (Optional — defaults to Anonymous Resident)"
+                            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition"
+                        />
+                        <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs text-slate-600 cursor-pointer transition">
+                            <span className="flex items-center gap-2 truncate">
+                                <Paperclip size={14} className="text-slate-500 shrink-0" />
+                                <span className="truncate">
+                                    {photoName || 'Attach photo evidence (Optional)'}
                                 </span>
-                                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold shrink-0">
-                                    Browse
-                                </span>
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handlePhotoChange}
-                                    className="hidden"
-                                />
-                            </label>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row gap-2.5">
+                            </span>
+                            <span className="text-slate-800 font-semibold underline shrink-0">
+                                Choose file
+                            </span>
                             <input
-                                required
-                                type="text"
-                                value={text}
-                                onChange={(e) => setText(e.target.value)}
-                                placeholder="Isulat ang iyong concern, lokasyon (Pook 1–5), o suhestiyon..."
-                                className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/10 transition"
+                                type="file"
+                                accept="image/*"
+                                onChange={handlePhotoChange}
+                                className="hidden"
                             />
-                            <button
-                                disabled={submitting}
-                                type="submit"
-                                className="px-6 py-2.5 rounded-xl bg-[#0B1736] hover:bg-blue-900 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition shrink-0"
-                            >
-                                <Send size={15} />
-                                {submitting ? 'Submitting...' : 'Submit Report'}
-                            </button>
-                        </div>
-                    </form>
-                )}
-
-                {/* Feed Subheader */}
-                <div className="flex items-center justify-between mb-3.5">
-                    <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                        {filterTab === 'resolved'
-                            ? `Resolved Community Concerns (${resolvedList.length})`
-                            : `Active / Unresolved Concerns (${unresolvedList.length})`}
-                    </h4>
-                    <span className="text-[11px] text-slate-400 hidden sm:inline">
-                        Public Transparency Feed • RA 7160
-                    </span>
-                </div>
-
-                {/* Concern Cards */}
-                {activeList.length === 0 ? (
-                    <div className="text-center py-10 px-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/50">
-                        <p className="text-sm font-semibold text-slate-500">
-                            {filterTab === 'resolved'
-                                ? 'Wala pang naka-mark bilang Resolved na concern.'
-                                : 'Walang pending o unresolved na concern sa ngayon.'}
-                        </p>
+                        </label>
                     </div>
-                ) : (
-                    <div className="space-y-3.5">
-                        {activeList.map((c) => {
-                            const { text: msgText, image, resolved, resolvedAt, adminReply } = c.parsed;
-                            const isReplyingThis = replyingId === c.id;
-                            const refCode = `FB-${String(c.id).padStart(3, '0')}`;
-                            const displayName = c.resident_name || 'Anonymous Resident';
-                            const initial = displayName.charAt(0).toUpperCase();
 
-                            const accentBorder = resolved
-                                ? 'border-l-emerald-500'
-                                : adminReply
-                                ? 'border-l-blue-600'
-                                : 'border-l-amber-400';
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                            required
+                            type="text"
+                            value={text}
+                            onChange={(e) => setText(e.target.value)}
+                            placeholder="Describe your concern, purok/location, or suggestion..."
+                            className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition"
+                        />
+                        <button
+                            disabled={submitting}
+                            type="submit"
+                            className="px-5 py-2 rounded-lg bg-[#0B1736] hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition shrink-0"
+                        >
+                            <Send size={14} />
+                            {submitting ? 'Submitting...' : 'Submit Report'}
+                        </button>
+                    </div>
+                </form>
+            )}
 
-                            return (
-                                <article
-                                    key={c.id}
-                                    className={`rounded-2xl border border-slate-200/90 border-l-4 ${accentBorder} bg-white shadow-2xs hover:shadow-sm transition-shadow overflow-hidden`}
-                                >
-                                    <div className="p-4 sm:p-5">
-                                        {/* Top Metadata Row */}
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-[#0B1736] font-extrabold text-xs flex items-center justify-center shrink-0">
-                                                    {initial}
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                        <span className="font-bold text-sm text-slate-900 truncate">
-                                                            {displayName}
-                                                        </span>
-                                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-bold border border-slate-200/80">
-                                                            #{refCode}
-                                                        </span>
-                                                        <span
-                                                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                                                                resolved
-                                                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                                                    : adminReply
-                                                                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
-                                                            }`}
-                                                        >
-                                                            {resolved ? (
-                                                                <>
-                                                                    <CheckCircle2 size={11} />
-                                                                    Resolved{resolvedAt ? ` • ${resolvedAt}` : ''}
-                                                                </>
-                                                            ) : adminReply ? (
-                                                                <>
-                                                                    <Clock size={11} />
-                                                                    In Progress • Replied
-                                                                </>
-                                                            ) : (
-                                                                'Unresolved'
-                                                            )}
-                                                        </span>
-                                                    </div>
-                                                    <div className="text-[11px] text-slate-400 mt-0.5">
-                                                        Submitted {new Date(c.created_at).toLocaleString('en-PH')}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+            {/* Flat Public Docket List */}
+            {activeList.length === 0 ? (
+                <div className="px-6 py-12 text-center text-sm text-slate-500">
+                    {filterTab === 'resolved'
+                        ? 'No resolved concerns recorded yet.'
+                        : 'No open or unresolved concerns at this time.'}
+                </div>
+            ) : (
+                <div className="divide-y divide-slate-200">
+                    {activeList.map((c) => {
+                        const { text: msgText, image, resolved, resolvedAt, adminReply } = c.parsed;
+                        const isReplyingThis = replyingId === c.id;
+                        const refCode = `FB-${String(c.id).padStart(3, '0')}`;
+                        const displayName = c.resident_name || 'Anonymous Resident';
 
-                                        {/* Body + Optional Attached Evidence */}
-                                        <div className="mt-3 sm:pl-12 flex flex-col sm:flex-row justify-between gap-4">
-                                            <p className="text-sm text-slate-700 leading-relaxed break-words whitespace-pre-wrap flex-1">
-                                                {msgText}
-                                            </p>
-
-                                            {image && (
-                                                <div className="shrink-0">
-                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1 mb-1">
-                                                        <ImageIcon size={11} /> Evidence
-                                                    </span>
-                                                    <img
-                                                        src={image}
-                                                        alt="Incident Evidence"
-                                                        className="w-32 h-22 object-cover rounded-xl border border-slate-200 shadow-2xs"
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Official Barangay Response Thread */}
-                                        {adminReply?.text && !isReplyingThis && (
-                                            <div className="mt-4 sm:ml-12 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/70 border border-blue-200/80 flex items-start justify-between gap-3">
-                                                <div className="flex items-start gap-2.5 min-w-0">
-                                                    <CornerDownRight
-                                                        size={16}
-                                                        className="text-blue-700 shrink-0 mt-0.5"
-                                                    />
-                                                    <div className="min-w-0">
-                                                        <div className="flex items-center gap-2 flex-wrap">
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B1736] text-white text-[10px] font-extrabold uppercase tracking-wider">
-                                                                <ShieldCheck size={11} className="text-emerald-400" />
-                                                                Official Response
-                                                            </span>
-                                                            <span className="text-xs font-bold text-slate-900">
-                                                                {adminReply.author || 'Barangay Admin'}
-                                                            </span>
-                                                            {adminReply.repliedAt && (
-                                                                <span className="text-[11px] text-slate-500">
-                                                                    • {adminReply.repliedAt}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        <p className="text-xs sm:text-sm text-slate-800 mt-1.5 leading-relaxed break-words whitespace-pre-wrap">
-                                                            {adminReply.text}
-                                                        </p>
-                                                    </div>
-                                                </div>
-
-                                                {isAdmin && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleDeleteReply(c)}
-                                                        title="Remove official reply"
-                                                        className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-white transition shrink-0"
-                                                    >
-                                                        <X size={14} />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        )}
-
-                                        {/* Admin Inline Reply Composer */}
-                                        {isAdmin && isReplyingThis && (
-                                            <form
-                                                onSubmit={(e) => handleSaveReply(e, c)}
-                                                className="mt-4 sm:ml-12 p-4 rounded-2xl bg-slate-50 border border-blue-300/90 shadow-xs space-y-3"
-                                            >
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-xs font-extrabold text-[#0B1736] flex items-center gap-1.5">
-                                                        <Sparkles size={13} className="text-blue-700" />
-                                                        Draft Official Response for #{refCode}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setReplyingId(null)}
-                                                        className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
-                                                    >
-                                                        <X size={15} />
-                                                    </button>
-                                                </div>
-
-                                                {/* Quick-Reply Chips */}
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {QUICK_REPLY_TEMPLATES.map((tpl) => (
-                                                        <button
-                                                            key={tpl.label}
-                                                            type="button"
-                                                            onClick={() => setReplyText(tpl.text)}
-                                                            className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200 shadow-2xs transition"
-                                                        >
-                                                            + {tpl.label}
-                                                        </button>
-                                                    ))}
-                                                </div>
-
-                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                                    <input
-                                                        type="text"
-                                                        value={replyAuthor}
-                                                        onChange={(e) => setReplyAuthor(e.target.value)}
-                                                        placeholder="Responder (e.g. Kagawad Elena)"
-                                                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-blue-700"
-                                                    />
-                                                    <textarea
-                                                        required
-                                                        rows={2}
-                                                        value={replyText}
-                                                        onChange={(e) => setReplyText(e.target.value)}
-                                                        placeholder="Isulat ang opisyal na sagot o instruction para sa residente..."
-                                                        className="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-blue-700"
-                                                    />
-                                                </div>
-
-                                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-                                                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={resolveWithReply}
-                                                            onChange={(e) => setResolveWithReply(e.target.checked)}
-                                                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                                                        />
-                                                        I-mark na rin bilang Resolved
-                                                    </label>
-
-                                                    <div className="flex items-center gap-2 self-end">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setReplyingId(null)}
-                                                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/70 transition"
-                                                        >
-                                                            Cancel
-                                                        </button>
-                                                        <button
-                                                            type="submit"
-                                                            disabled={updatingId === c.id || !replyText.trim()}
-                                                            className="px-4 py-1.5 rounded-xl bg-[#0B1736] hover:bg-blue-900 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
-                                                        >
-                                                            <Send size={12} /> Post Official Reply
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </form>
-                                        )}
+                        return (
+                            <article key={c.id} className="p-6 hover:bg-slate-50/50 transition-colors">
+                                {/* Top Metadata + Actions Row */}
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 flex-wrap text-xs">
+                                        <span className="font-mono text-[11px] font-semibold text-slate-500">
+                                            #{refCode}
+                                        </span>
+                                        <span className="text-slate-300">•</span>
+                                        <span className="font-semibold text-slate-900 text-sm">
+                                            {displayName}
+                                        </span>
+                                        <span
+                                            className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                                                resolved
+                                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                    : adminReply
+                                                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                            }`}
+                                        >
+                                            {resolved
+                                                ? `Resolved${resolvedAt ? ` (${resolvedAt})` : ''}`
+                                                : adminReply
+                                                ? 'In Progress'
+                                                : 'Unresolved'}
+                                        </span>
+                                        <span className="text-slate-400">
+                                            {new Date(c.created_at).toLocaleDateString('en-PH', {
+                                                month: 'short',
+                                                day: 'numeric',
+                                                year: 'numeric',
+                                                hour: 'numeric',
+                                                minute: '2-digit'
+                                            })}
+                                        </span>
                                     </div>
 
-                                    {/* Sleek Horizontal Admin Action Footer */}
                                     {isAdmin && (
-                                        <div className="px-4 sm:px-5 py-2.5 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                                            <span className="text-[11px] font-medium text-slate-400">
-                                                Admin Action Controls
-                                            </span>
-                                            <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    isReplyingThis ? setReplyingId(null) : openReplyEditor(c)
+                                                }
+                                                className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                                            >
+                                                <Edit3 size={12} />
+                                                {adminReply ? 'Edit Reply' : 'Reply'}
+                                            </button>
+
+                                            {!resolved ? (
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        isReplyingThis ? setReplyingId(null) : openReplyEditor(c)
-                                                    }
-                                                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition inline-flex items-center gap-1.5 text-xs font-bold shadow-2xs"
+                                                    disabled={updatingId === c.id}
+                                                    onClick={() => handleToggleResolved(c, true)}
+                                                    className="px-2.5 py-1 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
                                                 >
-                                                    <Edit3 size={13} />
-                                                    {adminReply ? 'Edit Reply' : 'Reply'}
+                                                    <CheckCircle2 size={12} />
+                                                    Mark Resolved
                                                 </button>
-
-                                                {!resolved ? (
-                                                    <button
-                                                        type="button"
-                                                        disabled={updatingId === c.id}
-                                                        onClick={() => handleToggleResolved(c, true)}
-                                                        className="px-3 py-1.5 rounded-lg bg-[#0B1736] hover:bg-slate-800 text-white transition inline-flex items-center gap-1.5 text-xs font-bold shadow-2xs"
-                                                    >
-                                                        <CheckCircle2 size={13} className="text-emerald-400" />
-                                                        Mark Resolved
-                                                    </button>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        disabled={updatingId === c.id}
-                                                        onClick={() => handleToggleResolved(c, false)}
-                                                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition inline-flex items-center gap-1.5 text-xs font-bold"
-                                                    >
-                                                        <RotateCcw size={13} /> Reopen
-                                                    </button>
-                                                )}
-
+                                            ) : (
                                                 <button
                                                     type="button"
-                                                    onClick={() => onDeleteComment(c.id)}
-                                                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 transition inline-flex items-center gap-1 text-xs font-bold"
-                                                    title="Delete spam or inappropriate comment"
+                                                    disabled={updatingId === c.id}
+                                                    onClick={() => handleToggleResolved(c, false)}
+                                                    className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                                                 >
-                                                    <Trash2 size={13} /> Delete
+                                                    <RotateCcw size={12} />
+                                                    Reopen
+                                                </button>
+                                            )}
+
+                                            <button
+                                                type="button"
+                                                onClick={() => onDeleteComment(c.id)}
+                                                className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                                                title="Delete report"
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Resident Message + Evidence */}
+                                <div className="mt-2.5 flex flex-col sm:flex-row justify-between gap-4">
+                                    <p className="text-sm text-slate-800 leading-relaxed break-words whitespace-pre-wrap flex-1">
+                                        {msgText}
+                                    </p>
+
+                                    {image && (
+                                        <div className="shrink-0">
+                                            <img
+                                                src={image}
+                                                alt="Attached evidence"
+                                                className="w-28 h-20 object-cover rounded-lg border border-slate-200"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Official Barangay Response */}
+                                {adminReply?.text && !isReplyingThis && (
+                                    <div className="mt-3.5 pl-4 border-l-2 border-slate-900 bg-slate-50 rounded-r-lg py-2.5 px-3.5 flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap text-xs">
+                                                <CornerDownRight size={13} className="text-slate-500" />
+                                                <span className="font-bold text-slate-900">
+                                                    Official Response — {adminReply.author || 'Barangay Secretary'}
+                                                </span>
+                                                {adminReply.repliedAt && (
+                                                    <span className="text-slate-400">• {adminReply.repliedAt}</span>
+                                                )}
+                                            </div>
+                                            <p className="text-sm text-slate-700 mt-1 leading-relaxed break-words whitespace-pre-wrap">
+                                                {adminReply.text}
+                                            </p>
+                                        </div>
+
+                                        {isAdmin && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteReply(c)}
+                                                title="Remove response"
+                                                className="text-slate-400 hover:text-rose-600 p-1 rounded transition shrink-0"
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* Admin Reply Composer */}
+                                {isAdmin && isReplyingThis && (
+                                    <form
+                                        onSubmit={(e) => handleSaveReply(e, c)}
+                                        className="mt-3.5 p-4 rounded-lg bg-slate-50 border border-slate-300 space-y-3"
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-bold text-slate-900">
+                                                Official Response for #{refCode}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => setReplyingId(null)}
+                                                className="text-slate-400 hover:text-slate-700"
+                                            >
+                                                <X size={15} />
+                                            </button>
+                                        </div>
+
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {QUICK_REPLY_TEMPLATES.map((tpl) => (
+                                                <button
+                                                    key={tpl.label}
+                                                    type="button"
+                                                    onClick={() => setReplyText(tpl.text)}
+                                                    className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition"
+                                                >
+                                                    {tpl.label}
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                            <input
+                                                type="text"
+                                                value={replyAuthor}
+                                                onChange={(e) => setReplyAuthor(e.target.value)}
+                                                placeholder="Official / Office"
+                                                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 outline-none focus:border-slate-900"
+                                            />
+                                            <textarea
+                                                required
+                                                rows={2}
+                                                value={replyText}
+                                                onChange={(e) => setReplyText(e.target.value)}
+                                                placeholder="Write the official barangay response..."
+                                                className="sm:col-span-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900"
+                                            />
+                                        </div>
+
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={resolveWithReply}
+                                                    onChange={(e) => setResolveWithReply(e.target.checked)}
+                                                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                                                />
+                                                Mark concern as resolved upon posting
+                                            </label>
+
+                                            <div className="flex items-center gap-2 self-end">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setReplyingId(null)}
+                                                    className="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70"
+                                                >
+                                                    Cancel
+                                                </button>
+                                                <button
+                                                    type="submit"
+                                                    disabled={updatingId === c.id || !replyText.trim()}
+                                                    className="px-4 py-1.5 rounded-md bg-[#0B1736] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                                                >
+                                                    <Send size={12} /> Post Response
                                                 </button>
                                             </div>
                                         </div>
-                                    )}
-                                </article>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
+                                    </form>
+                                )}
+                            </article>
+                        );
+                    })}
+                </div>
+            )}
         </section>
     );
 }
