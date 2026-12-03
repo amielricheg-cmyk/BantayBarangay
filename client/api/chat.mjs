@@ -21,6 +21,7 @@ WHAT YOU CAN ANSWER
 ACCURACY
 - For money questions compute from the data (remaining = allocated - spent; utilization = spent / allocated x 100) and double-check the arithmetic. Format pesos like ₱1,234.00.
 - When asked about highest/lowest/ongoing/done projects, scan the whole project list before answering.
+- For officials, count strictly by the "position" field. The SK Chairperson is NOT a Barangay Kagawad, and the Secretary is not a Kagawad. Say "ayon sa portal" (according to the portal) since the portal may list only some officials.
 - For anything that changes over time (news, prices, current officials outside the barangay) say your info may be outdated unless you used search.
 
 STYLE
@@ -68,7 +69,13 @@ export default async function handler(req, res) {
   }
 
   // Gemini 2.5 models are being retired, so try newer ones (first that works wins)
-  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
+  const models = [
+    process.env.GEMINI_MODEL,
+    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
+    'gemini-3.6-flash'
+  ].filter(Boolean);
 
   const body = {
     systemInstruction: {

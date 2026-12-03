@@ -502,7 +502,7 @@ export default function BarangayChatbot({
         const wiki = hasAny(q, ['barangay', 'brgy', 'maunlad']) ? null : await searchGeneralKnowledge(rawQuestion);
         if (wiki) return wiki;
 
-        return `🤔 Pasensya na, hindi ko ma-abot ang AI service ngayon. Subukan mong itanong ang tungkol sa **pondo, proyekto, dokumento, o 2027 plan**.`;
+        return `🤔 Medyo **busy ang AI** ngayon. Subukan ulit pagkatapos ng ilang segundo, o itanong ang tungkol sa **pondo, proyekto, dokumento, o 2027 plan**.`;
     };
 
     /* ---------- send ---------- */
@@ -516,12 +516,18 @@ export default function BarangayChatbot({
         setInput('');
         setThinking(true);
 
+        // try the AI, and retry once after a short pause (free-tier limits are per-minute)
         let replyText;
-        try {
-            replyText = await askAI(history);
-            setAiOnline(true);
-        } catch (err) {
-            console.warn('Bantay-AI: AI endpoint unavailable, using offline mode.', err);
+        for (let attempt = 1; attempt <= 2 && !replyText; attempt += 1) {
+            try {
+                replyText = await askAI(history);
+                setAiOnline(true);
+            } catch (err) {
+                console.warn(`Bantay-AI: AI endpoint unavailable (attempt ${attempt}).`, err);
+                if (attempt === 1) await new Promise((r) => setTimeout(r, 2500));
+            }
+        }
+        if (!replyText) {
             setAiOnline(false);
             replyText = await localReply(trimmed);
         }
@@ -562,7 +568,7 @@ export default function BarangayChatbot({
                                     <Sparkles size={12} className="text-amber-300" />
                                 </div>
                                 <div className="text-[11px] text-blue-100/90">
-                                    {aiOnline ? 'Tanong ka lang, English o Tagalog' : 'Offline mode — limited answers'}
+                                    {aiOnline ? 'Tanong ka lang, English o Tagalog' : 'Busy ang AI — limited answers muna'}
                                 </div>
                             </div>
                         </div>
