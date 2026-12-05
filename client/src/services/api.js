@@ -77,6 +77,24 @@ export const apiService = {
         return data;
     },
 
+    // Council Directory Sync
+    getOfficials: async () => {
+        const res = await fetch(`${API_BASE}/auth/officials`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to load officials');
+        return data;
+    },
+    updateOfficial: async (id, payload) => {
+        const res = await fetch(`${API_BASE}/auth/officials/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to update official');
+        return data;
+    },
+
     // Projects & Summary
     getProjects: async (search = '', status = '') => {
         const params = new URLSearchParams({ search, status });
