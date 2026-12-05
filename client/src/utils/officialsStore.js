@@ -44,7 +44,7 @@ export const DEFAULT_DIRECTORY_OFFICIALS = [
     },
     {
         id: 'off-6',
-        name: 'Jorelle Luna',
+        name: 'Hon. Jorelle Luna',
         position: 'Barangay Kagawad',
         committee: 'Environmental Management',
         photo: '',
@@ -174,6 +174,15 @@ export function saveDirectoryOfficials(list) {
     return sorted;
 }
 
+export function mergeRemoteOfficials(remoteList = []) {
+    if (!Array.isArray(remoteList) || remoteList.length === 0) {
+        return loadDirectoryOfficials();
+    }
+    const current = loadDirectoryOfficials();
+    const merged = mergeWithDefaults([...current, ...remoteList]);
+    return saveDirectoryOfficials(merged);
+}
+
 export function upsertDirectoryOfficial(newOfficial) {
     const current = loadDirectoryOfficials();
     const normName = normalizeOfficialName(newOfficial.name);
@@ -183,7 +192,7 @@ export function upsertDirectoryOfficial(newOfficial) {
     );
 
     const record = {
-        id: idx >= 0 ? current[idx].id : `off-custom-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+        id: idx >= 0 ? current[idx].id : newOfficial.id || `off-custom-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
         name: String(newOfficial.name || '').trim(),
         position: String(newOfficial.position || 'Barangay Official').trim(),
         committee: String(newOfficial.committee || '').trim(),

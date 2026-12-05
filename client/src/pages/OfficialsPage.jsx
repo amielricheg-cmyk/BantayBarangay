@@ -3,10 +3,11 @@ import {
     ArrowLeft, Camera, Mail, Phone, Cake,
     Edit3, Trash2, Check, X, Users, ShieldCheck
 } from 'lucide-react';
-import { compressImage } from '../services/api';
+import { apiService, compressImage } from '../services/api';
 import {
     loadDirectoryOfficials,
     saveDirectoryOfficials,
+    mergeRemoteOfficials,
     deleteDirectoryOfficial,
     getHierarchyRank
 } from '../utils/officialsStore';
@@ -58,8 +59,25 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
     useEffect(() => {
         const sync = () => setOfficials(loadDirectoryOfficials());
         window.addEventListener('storage', sync);
+
+        if (typeof apiService.getOfficials === 'function') {
+            apiService.getOfficials()
+                .then((res) => {
+                    if (res?.officials?.length) {
+                        setOfficials(mergeRemoteOfficials(res.officials));
+                    }
+                })
+                .catch(() => {});
+        }
+
         return () => window.removeEventListener('storage', sync);
     }, []);
+
+    const persistOfficialRemote = (item) => {
+        if (typeof apiService.updateOfficial === 'function') {
+            apiService.updateOfficial(item.id, item).catch(() => {});
+        }
+    };
 
     const handleDirectPhotoChange = async (officialId, file) => {
         if (!file) return;
@@ -70,8 +88,10 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                     ...FALLBACK_CAPTAIN,
                     id: officialId
                 };
-            const updated = upsertInList(officials, { ...target, photo: compressed });
+            const nextItem = { ...target, photo: compressed };
+            const updated = upsertInList(officials, nextItem);
             setOfficials(saveDirectoryOfficials(updated));
+            persistOfficialRemote(nextItem);
         } catch {
             alert('Hindi ma-process ang photo.');
         }
@@ -108,8 +128,10 @@ export default function OfficialsPage({ onBack, isAdmin = false }) {
                 ...FALLBACK_CAPTAIN,
                 id: editingId
             };
-        const updated = upsertInList(officials, { ...baseItem, ...editForm });
+        const nextItem = { ...baseItem, ...editForm };
+        const updated = upsertInList(officials, nextItem);
         setOfficials(saveDirectoryOfficials(updated));
+        persistOfficialRemote(nextItem);
         setEditingId(null);
     };
 
